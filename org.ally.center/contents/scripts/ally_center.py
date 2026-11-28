@@ -135,10 +135,6 @@ def cambiar_modo(carpeta, modo):
 def aplicar_puntos(carpeta, canales, lista_porcentajes):
     temps_validas = range(30, 105, 10)
     for canal in canales:
-        ruta_enable = os.path.join(carpeta, f"{canal}_enable")
-        if os.path.exists(ruta_enable):
-            with open(ruta_enable, "w") as f:
-                f.write("1")
         for idx, temp in enumerate(temps_validas, start=1):
             ruta_temp = os.path.join(carpeta, f"{canal}_auto_point{idx}_temp")
             if os.path.exists(ruta_temp):
@@ -150,10 +146,10 @@ def aplicar_puntos(carpeta, canales, lista_porcentajes):
             if os.path.exists(ruta_punto):
                 with open(ruta_punto, "w") as f:
                     f.write(valor_pwm)
+        ruta_enable = os.path.join(carpeta, f"{canal}_enable")
         if os.path.exists(ruta_enable):
             with open(ruta_enable, "w") as f:
                 f.write("1")
-
 
 
 def detectar_modelo():
@@ -646,20 +642,26 @@ if __name__ == "__main__":
         guardar_estado_sistema("modo_fan", "auto")
     elif comando in ("ambos", "cpu_fan", "gpu_fan") and args:
         pct = int(args.pop(0))
-        canales = ("pwm1", "pwm2") if comando == "ambos" else (("pwm1",) if comando == "cpu_fan" else ("pwm2",))
-        aplicar_puntos(carpeta_curva, canales, list(pct for _ in range(8)))
         guardar_estado_sistema("modo_fan", "manual")
         if comando == "ambos":
             guardar_estado_sistema("vincular_fans", True)
             guardar_estado_sistema("fan_pct", pct)
             guardar_estado_sistema("cpu_pct", pct)
             guardar_estado_sistema("gpu_pct", pct)
-        elif comando == "cpu_fan":
+            aplicar_puntos(carpeta_curva, ("pwm1", "pwm2"), [pct] * 8)
+        else:
             guardar_estado_sistema("vincular_fans", False)
-            guardar_estado_sistema("cpu_pct", pct)
-        elif comando == "gpu_fan":
-            guardar_estado_sistema("vincular_fans", False)
-            guardar_estado_sistema("gpu_pct", pct)
+            if comando == "cpu_fan":
+                guardar_estado_sistema("cpu_pct", pct)
+            else:
+                guardar_estado_sistema("gpu_pct", pct)
+            est_actual = cargar_estado_sistema()
+            st = est_actual if est_actual.get("sync_modos", True) else est_actual["perfiles_modo"].get(MODO_ACTUAL, est_actual)
+            c_pct = pct if comando == "cpu_fan" else int(st.get("cpu_pct", 50))
+            g_pct = pct if comando == "gpu_fan" else int(st.get("gpu_pct", 50))
+            aplicar_puntos(carpeta_curva, ("pwm1",), [c_pct] * 8)
+            aplicar_puntos(carpeta_curva, ("pwm2",), [g_pct] * 8)
+
 
     elif comando == "curva" and args:
         puntos = list(int(x) for x in args.pop(0).split(","))

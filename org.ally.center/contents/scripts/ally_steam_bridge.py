@@ -10,7 +10,7 @@ import time
 
 
 
-SCRIPT_ALLY = os.path.expanduser("~/.local/share/plasma/plasmoids/org.ally.center/contents/scripts/ally_center.py")
+SCRIPT_ALLY = "/etc/ally-center/ally_center.py"
 SCRIPT_ESTADO = os.path.expanduser("~/.local/share/plasma/plasmoids/org.ally.center/contents/scripts/estado.sh")
 
 

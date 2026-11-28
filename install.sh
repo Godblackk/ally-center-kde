@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
+# Detectar idioma del sistema (Español o Inglés por defecto)
 if [[ "${LANG,,}" == es* ]]; then
     IS_ES=1
 else
@@ -8,6 +9,7 @@ else
 fi
 msg() { if [ "$IS_ES" -eq 1 ]; then echo -e "$1"; else echo -e "$2"; fi; }
 
+# Evitar ejecución directa como root para respetar las rutas de usuario ($HOME)
 USUARIO=$(whoami)
 if [ "$USUARIO" = "root" ]; then
     msg "Error: Ejecuta ./install.sh como tu usuario normal (sin sudo). El script pedirá sudo cuando lo necesite." \
@@ -16,25 +18,42 @@ if [ "$USUARIO" = "root" ]; then
 fi
 
 DIR_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PLASMOID_DIR="$HOME/.local/share/plasma/plasmoids/org.ally.center"
+ALLY_SECURE_DIR="/etc/ally-center"
+ALLY_SCRIPT="$ALLY_SECURE_DIR/ally_center.py"
 
 msg "==> Instalando Center ROG Ally para el usuario: $USUARIO..." \
     "==> Installing Center ROG Ally for user: $USUARIO..."
 
+# 1. Instalar o actualizar el widget (plasmoide) en KDE Plasma 6
 if kpackagetool6 -t Plasma/Applet -l | grep -q "org.ally.center"; then
     kpackagetool6 -t Plasma/Applet -u "$DIR_SCRIPT/org.ally.center"
 else
     kpackagetool6 -t Plasma/Applet -i "$DIR_SCRIPT/org.ally.center"
 fi
 
+# 2. Instalar el icono en el tema del usuario
 mkdir -p "$HOME/.local/share/icons/hicolor/scalable/apps"
 cp "$DIR_SCRIPT/org.ally.center/contents/icons/logo.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/ally-center.svg"
 gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 
-chmod +x "$HOME/.local/share/plasma/plasmoids/org.ally.center/contents/scripts/"* 2>/dev/null || true
+# 3. Asegurar permisos de ejecución en los scripts del plasmoide
+chmod +x "$PLASMOID_DIR/contents/scripts/"* 2>/dev/null || true
 
-echo "$USUARIO ALL=(ALL) NOPASSWD: /usr/bin/python3 $HOME/.local/share/plasma/plasmoids/org.ally.center/contents/scripts/ally_center.py *" | sudo tee /etc/sudoers.d/ally-center > /dev/null
+# 4. Blindar el backend privilegiado en /etc/ally-center (propiedad de root:root)
+# Impide que procesos sin privilegios alteren el script autorizado en sudoers
+msg "==> Configurando backend protegido y permisos de hardware..." \
+    "==> Configuring protected backend and hardware permissions..."
+
+sudo mkdir -p "$ALLY_SECURE_DIR"
+sudo cp "$PLASMOID_DIR/contents/scripts/ally_center.py" "$ALLY_SCRIPT"
+sudo chown root:root "$ALLY_SCRIPT"
+sudo chmod 755 "$ALLY_SCRIPT"
+
+echo "$USUARIO ALL=(ALL) NOPASSWD: /usr/bin/python3 $ALLY_SCRIPT *" | sudo tee /etc/sudoers.d/ally-center > /dev/null
 sudo chmod 440 /etc/sudoers.d/ally-center
 
+# 5. Servicio de persistencia al arrancar el sistema (restaura TDP, curva y RGB)
 printf "[Unit]
 Description=Restaurar perfil TDP y ventiladores ROG Ally
 After=multi-user.target power-profiles-daemon.service
@@ -42,7 +61,7 @@ After=multi-user.target power-profiles-daemon.service
 [Service]
 Type=oneshot
 ExecStartPre=/bin/sleep 8
-ExecStart=/usr/bin/python3 $HOME/.local/share/plasma/plasmoids/org.ally.center/contents/scripts/ally_center.py boot
+ExecStart=/usr/bin/python3 $ALLY_SCRIPT boot
 RemainAfterExit=yes
 
 [Install]
@@ -51,17 +70,17 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload
 sudo systemctl enable ally-center.service
 
-# Restaurar TDP, curva y RGB automáticamente al despertar de suspensión/hibernación
+# 6. Hook de suspensión/hibernación para reaplicar perfiles al despertar
 sudo mkdir -p /etc/systemd/system-sleep
 cat << EOF | sudo tee /etc/systemd/system-sleep/ally-center > /dev/null
 #!/bin/sh
 if [ "\$1" = "post" ]; then
-    /usr/bin/python3 $HOME/.local/share/plasma/plasmoids/org.ally.center/contents/scripts/ally_center.py boot &
+    /usr/bin/python3 $ALLY_SCRIPT boot &
 fi
 EOF
 sudo chmod +x /etc/systemd/system-sleep/ally-center
 
-# Instalar dependencia de websockets para el puente de Modo Juego
+# 7. Instalar dependencia python-websockets para el puente de Modo Juego (Steam CEF)
 if ! python3 -c "import websockets" 2>/dev/null; then
     msg "==> Instalando dependencia python-websockets..." \
         "==> Installing python-websockets dependency..."
@@ -73,13 +92,13 @@ if ! python3 -c "import websockets" 2>/dev/null; then
     python3 -m pip install --user --break-system-packages websockets 2>/dev/null || true
 fi
 
-# Habilitar debugging CEF oficial en Steam (nativo y Flatpak)
+# 8. Habilitar depuración remota CEF oficial en Steam (nativo y Flatpak)
 mkdir -p "$HOME/.local/share/Steam"
 touch "$HOME/.local/share/Steam/.cef-enable-remote-debugging"
 [ -d "$HOME/.steam/steam" ] && touch "$HOME/.steam/steam/.cef-enable-remote-debugging"
 [ -d "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam" ] && touch "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam/.cef-enable-remote-debugging"
 
-# Crear y activar servicio systemd de usuario para el puente en segundo plano
+# 9. Crear y activar servicio systemd de usuario para el puente de Modo Juego
 mkdir -p "$HOME/.config/systemd/user"
 cat > "$HOME/.config/systemd/user/ally-steam-bridge.service" << EOF
 [Unit]
@@ -89,7 +108,7 @@ Wants=plasma-powerdevil.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 $HOME/.local/share/plasma/plasmoids/org.ally.center/contents/scripts/ally_steam_bridge.py
+ExecStart=/usr/bin/python3 $PLASMOID_DIR/contents/scripts/ally_steam_bridge.py
 Restart=always
 RestartSec=3
 
@@ -101,6 +120,7 @@ systemctl --user daemon-reload
 systemctl --user enable --now ally-steam-bridge.service
 systemctl --user restart ally-steam-bridge.service
 
+# 10. Evitar que SDL capture el mando por HIDAPI raw y duplique entradas en Steam
 mkdir -p "$HOME/.config/environment.d"
 echo "SDL_JOYSTICK_HIDAPI=0" > "$HOME/.config/environment.d/ally-center.conf"
 command -v flatpak >/dev/null 2>&1 && flatpak override --user --env=SDL_JOYSTICK_HIDAPI=0 2>/dev/null || true

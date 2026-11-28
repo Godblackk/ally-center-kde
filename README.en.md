@@ -1,176 +1,198 @@
-🌐 **Idioma / Language:** [Español](README.md) | **English**
+<div align="right">
 
-<p align="center">
-  <img src="docs/capturas/logo-ally.png" alt="Center ROG Ally / Ally X" width="128"/>
-</p>
+🌐 **Language / Idioma:** [Español](README.md) | **English**
 
-
-<div align="center">
-<h1>⚡ Center ROG Ally / Ally X</h1>
 </div>
 
-**Center ROG Ally / Ally X** is a native power management, thermal fan curve, and RGB lighting control center built specifically for the **ASUS ROG Ally** and **ROG Ally X** handhelds on **KDE Plasma 6** desktop environments (such as CachyOS, Bazzite, or Arch Linux) and **Steam Gaming Mode** (Gamescope).
+<div align="center">
 
-The project delivers a clean, minimalist interface with zero heavy background daemons, communicating directly with Linux kernel interfaces (`asus-armoury`, `asus_custom_fan_curve`, and `hidraw` HID devices).
+<img src="docs/capturas/logo-ally.png" alt="Center ROG Ally Logo" width="128">
 
----
+# ⚡ Center ROG Ally / Ally X
 
-## 📸 Screenshots
+**Native power, thermal management, and RGB lighting control center for ASUS ROG Ally and ROG Ally X on Linux.**
 
-### 🎮 Gaming Mode (Native Interface)
+A lightweight, direct alternative to Armoury Crate for **KDE Plasma 6** and **Steam Gaming Mode**, communicating directly with the Linux kernel (`asus-armoury` / `asus_custom_fan_curve`) and HID devices without heavy background daemons.
 
-| Power & TDP | Fan Curve | RGB Lighting |
-| :---: | :---: | :---: |
-| ![Manual TDP](docs/capturas/game-tdp-manual.png) | ![Custom Curve](docs/capturas/game-venti-perso-cascada.png) | ![Static RGB](docs/capturas/game-rgb-fijo.png) |
-
-<details>
-<summary><b>📂 View all Gaming Mode screenshots (8 more)</b></summary>
-<br>
-
-#### ⚡ Power & TDP
-
-| Power Profiles (13W / 17W / 30W) |
-| :---: |
-| ![TDP Profiles](docs/capturas/game-tdp-perfiles.png) |
-
-#### 🌀 Fan Control
-
-| Mode Selector | Automatic (BIOS) |
-| :---: | :---: |
-| ![Fan Modes](docs/capturas/game-venti-perfiles.png) | ![BIOS Fan](docs/capturas/game-venti-perfiles-bios.png) |
-
-| Linked Manual (CPU + GPU) | Independent Manual (CPU / GPU) | Curve (All Together) |
-| :---: | :---: | :---: |
-| ![Linked Manual](docs/capturas/game-venti-perfiles-unico.png) | ![Independent Manual](docs/capturas/game-venti-perfiles-dual.png) | ![All Together Curve](docs/capturas/game-venti-perso-todo.png) |
-
-#### 🌈 RGB Lighting
-
-| Dynamic Effects | Smart Sensors |
-| :---: | :---: |
-| ![RGB Effects](docs/capturas/game-rgb-efecto.png) | ![RGB Sensors](docs/capturas/game-rgb-sensor.png) |
-
-</details>
-
----
-
-### 🖥️ Desktop Mode (KDE Plasma 6 Widget)
-
-| Power & TDP | Interactive Graph Curve | RGB Lighting |
-| :---: | :---: | :---: |
-| ![KDE Manual TDP](docs/capturas/kde-tdp-manual.png) | ![KDE Graph Curve](docs/capturas/kde-venti-curva.png) | ![KDE Static RGB](docs/capturas/kde-rgb-fijo.png) |
-
-<details>
-<summary><b>📂 View all Desktop Mode screenshots (10 more)</b></summary>
-<br>
-
-#### ⚡ Power & TDP
-
-| Preset Profiles |
-| :---: |
-| ![KDE TDP Profiles](docs/capturas/kde-tdp-perfiles.png) |
-
-#### 🌀 Fan Control
-
-| Automatic (BIOS) | Linked Manual | Independent Manual | Sliders View |
-| :---: | :---: | :---: | :---: |
-| ![KDE BIOS](docs/capturas/kde-venti-bios.png) | ![KDE Linked Manual](docs/capturas/kde-venti-perfil-solo.png) | ![KDE Dual Manual](docs/capturas/kde-venti-perfil-dual.png) | ![KDE Curve Sliders](docs/capturas/kde-venti-desliz.png) |
-
-#### 🌈 RGB Lighting
-
-| Mode Selector | Breathing Effect | Color Cycle |
-| :---: | :---: | :---: |
-| ![KDE RGB Modes](docs/capturas/kde-rgb-modos.png) | ![KDE Breathing RGB](docs/capturas/kde-rgb-respi.png) | ![KDE Color Cycle](docs/capturas/kde-rgb-ciclo.png) |
-
-| APU Temperature Sensor | Lighting Off |
-| :---: | :---: |
-| ![KDE APU Temp RGB](docs/capturas/kde-rgb-temp.png) | ![KDE RGB Off](docs/capturas/kde-rgb-off.png) |
-
-</details>
+</div>
 
 ---
 
 ## ✨ Key Features
 
-* **⚡ Real-Time Power & TDP Control:**
-  * Quick system power profiles: **Silent**, **Balanced**, and **Performance**.
-  * Instant wattage presets (**13W**, **17W**, **25W**, **30W** / **35W** on Ally X).
-  * Independent fine-grained tuning for **SPL** (sustained), **SPPT** (2-minute boost), and **FPPT** (10-second boost).
-  * Direct toggles for **CPU Turbo Boost** and the **80% battery charge limit**.
-* **🌀 Thermal & Fan Management:**
-  * **Auto Mode:** Delegates fan control to ASUS firmware.
-  * **Manual Mode:** Fixed fan speed from 25% to 100%, with linked or independent **CPU** and **GPU** fan control (persisted across reboots and sleep/wake cycles).
-  * **8-Point Custom Curve:** Interactive temperature (°C) vs. speed (%) editor with built-in presets (*Silent*, *Balanced*, *Turbo*).
-* **🌈 Joystick RGB Lighting:**
-  * Direct hardware control via raw HID packets (`/dev/hidraw*`).
-  * Native hardware effects: **Static**, **Breathing**, **Cycle**, **Rainbow**, and **Pulse**.
-  * Quick color presets and adjustable brightness slider.
-* **🕹️ Native Gaming Mode Integration (No Decky Loader Required):**
-  * Automatically integrates as a native tab inside Steam's **Quick Access Menu (QAM / `···` button)** in *Gaming Mode* via CEF injection, displaying real-time telemetry (CPU, GPU, battery, wattage, and temperatures) without relying on Decky Loader.
-* **🎮 100% Native Controller Navigation in Gaming Mode:**
-  * Full panel control without touch or mouse: **D-Pad / Left Stick (`↑`/`↓`)** to move across sections, **`A`** to enter a section and apply settings instantly, **`←`/`→`** to adjust sliders and presets, and **`B`** to exit each section or close the menu cleanly without conflicting with Steam.
-* **🛡️ Automatic Persistence & Smart Profile Guard:**
-  * Saves your settings to `/etc/ally-center.json` and automatically restores them on boot or resume from sleep via `systemd` services.
-  * A smart background watcher prevents the OS from overwriting your custom TDP or power profile when plugging/unplugging the charger.
-* **🌍 Multi-Language Support:** Interface automatically localized in **English** and **Spanish** based on your session locale.
----
-
-## 🏗️ Project Architecture
-
-1. **Privileged Backend (`ally_center.py`):** Python script that interfaces directly with `/sys/class/firmware-attributes/asus-armoury/` (TDP and power profiles), `asus_custom_fan_curve` (thermal curves), and raw HID packets via `/dev/hidraw*` for RGB lighting (`0x1B4C` / `0x1ABE`). Manages persistence in `/etc/ally-center.json` and runs passwordless via a `sudoers` rule.
-2. **Desktop Interface (`main.qml`):** Native plasmoid built for **KDE Plasma 6** (Kirigami / PlasmaComponents3), lightweight and adaptive to your system color scheme.
-3. **Gaming Mode Bridge (`ally_steam_bridge.py`):** Lightweight user service (`systemd --user`) connecting via WebSocket to Steam's local debugging port (`127.0.0.1:8080`) to inject the native QAM tab and handle controller navigation.
-
-> For deeper technical details on `sysfs` paths, HID protocols, and service flows, see [ARQUITECTURA.md](ARQUITECTURA.md).
+* **Live Telemetry & Flexible Sync (`Sync ON / OFF`):** Real-time monitoring of independent fan RPMs (CPU & GPU), APU temperature (°C), chip power draw (W), and battery/AC status. Keep Desktop and Gaming Mode synchronized on the fly, or **disable sync (`Sync OFF`)** to use completely independent profiles in each environment.
+* **Complete Power & TDP Control:** Quick profiles (**Silent 13W**, **Balanced 17W**, **Performance 30W**), **Manual TDP Limit** mode with slider and quick presets (`13W`, `17W`, `25W`, `30W`), plus dedicated toggles for **SPPT / FPPT Boost**, **CPU Boost**, and **Battery Care (80%)**.
+* **Thermal & Fan Management:** **Automatic (BIOS)** mode, **Manual (Profiles)** with an option to link **CPU + GPU** or tune each fan independently, and an 8-point **Custom Fan Curve** (30 °C to 100 °C) featuring an interactive graph with a live thermal indicator in KDE, plus **Cascade** or **All Together** editing in Gaming Mode.
+* **RGB Lighting & Sensor Intelligence:** Direct control via `/dev/hidraw*` with **Static** mode (quick color palette and full 0–255 RGB mixer), animated effects (**Breathing**, **Color Cycle**, **Rainbow** with speed control), and smart sensor-driven modes (**APU Temperature**, **Battery Level**, and **Time of Day**).
+* **Native Controller Navigation in QAM:** Full gamepad navigation (including external controllers) inside Steam's Quick Access Menu, featuring instant one-press exit via the **Steam** and **QAM (`···`)** buttons.
+* **No Decky Loader or Heavy Dependencies:** Integrates directly into Steam's side menu via native injection, eliminating the need for Decky Loader, extra plugins, or resident background daemons.
+* **Multilanguage Support (7 Languages):** Automatic system language detection with native support for **Spanish (`es`)**, **English (`en`)**, **Portuguese (`pt`)**, **French (`fr`)**, **German (`de`)**, **Japanese (`ja`)**, and **Chinese (`zh`)**.
 
 ---
 
-## 💻 Compatibility & Requirements
+## 📸 Screenshots
 
-* **Supported Hardware:**
-  * ✅ **ASUS ROG Ally X (`RC72LA`)** — *Full support.*
-  * ✅ **ASUS ROG Ally (`RC71L` — Ryzen Z1 / Z1 Extreme)** — *Full support with automatic TDP limit detection and RGB PID (`0x1ABE`).*
-  * ⚠️ **ROG Xbox Ally / Xbox Ally X (`RC73YA` / `RC73XA`)** — *TDP and fans supported via `asus-armoury`; RGB control requires kernel HID device ID updates.*
-* **Operating Systems:**
-  * **CachyOS (Handheld Edition)** *(Tested and recommended)*
-  * **Bazzite (KDE)** *(Compatible — user-space installation respecting immutable OS filesystem)*
-  * **Arch Linux / SteamOS 3.7+ / EndeavourOS / Nobara (KDE)**
-* **System Requirements:**
-  * **Linux Kernel ≥ 6.13** (with `asus-armoury` and `asus_custom_fan_curve` modules active).
-  * **KDE Plasma 6.0** or higher.
-  * **Dependencies:** `python3`, `python-websockets` (automatically configured by the installer if missing).
+### 🎮 Gaming Mode (Native QAM Integration)
 
-### ⚠️ Note on Other Hardware Control Managers
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>Power & TDP</b></td>
+    <td align="center"><b>Thermal Curve (Cascade)</b></td>
+    <td align="center"><b>RGB Lighting</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-tdp-manual.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perso-cascada.png" width="230"></td>
+    <td><img src="docs/capturas/game-rgb-fijo.png" width="230"></td>
+  </tr>
+</table>
+</div>
 
-> **Avoid running multiple hardware managers at the same time:**  
-> If you have other services installed that control TDP, fan curves, or RGB lighting (such as **Handheld Daemon / HHD**, **SimpleDeckyTDP**, **PowerTools**, or **OpenRGB**), both tools will attempt to write their own values to the hardware simultaneously, which may cause settings to overwrite each other or fluctuate unexpectedly.  
-> For a stable experience, disable TDP, fan, and RGB control in other utilities before using **Center ROG Ally / Ally X**.
+<details>
+<summary><b>📂 View more Gaming Mode screenshots (8 additional images)</b></summary>
+<br>
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>Power Profiles</b></td>
+    <td align="center"><b>Fans (Modes)</b></td>
+    <td align="center"><b>BIOS Mode</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-tdp-perfiles.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perfiles.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perfiles-bios.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Linked Fans</b></td>
+    <td align="center"><b>Dual Fans</b></td>
+    <td align="center"><b>Curve (All Together)</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-venti-perfiles-unico.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perfiles-dual.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perso-todo.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>RGB Effects</b></td>
+    <td align="center"><b>Sensor RGB</b></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-rgb-efecto.png" width="230"></td>
+    <td><img src="docs/capturas/game-rgb-sensor.png" width="230"></td>
+    <td></td>
+  </tr>
+</table>
+</div>
+</details>
+### 🖥️ Desktop Mode (KDE Plasma 6 Widget)
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>Power & TDP</b></td>
+    <td align="center"><b>Thermal Curve Graph</b></td>
+    <td align="center"><b>RGB Lighting</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-tdp-manual.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-curva.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-fijo.png" width="230"></td>
+  </tr>
+</table>
+</div>
+
+<details>
+<summary><b>📂 View more Desktop Mode screenshots (10 additional images)</b></summary>
+<br>
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>TDP Profiles</b></td>
+    <td align="center"><b>Fans (BIOS)</b></td>
+    <td align="center"><b>Curve (Sliders)</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-tdp-perfiles.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-bios.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-desliz.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Linked Fans</b></td>
+    <td align="center"><b>Dual Fans</b></td>
+    <td align="center"><b>RGB Modes</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-venti-perfil-solo.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-perfil-dual.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-modos.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>RGB Breathing</b></td>
+    <td align="center"><b>RGB Cycle</b></td>
+    <td align="center"><b>RGB Sensor Temp</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-rgb-respi.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-ciclo.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-temp.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>RGB Off</b></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-rgb-off.png" width="230"></td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+</div>
+</details>
 
 ---
 
-## 🚀 Installation
+## 🧩 Compatibility & Requirements
 
-1. Clone this repository on your handheld:
+### Supported Consoles (ASUS ROG Ally Family)
+* **ASUS ROG Ally (Z1 / Z1 Extreme — 2023) & Ally X (2024):** Full compatibility with TDP adjustment (**up to 25W on battery / 30W on AC power**), custom fan control, native RGB lighting, and 80% battery charge limit.
+* **ASUS ROG Xbox Ally / Ally X (2025):** Native support for TDP, power, and fan control via `asus-armoury`. *(Note: **RGB lighting control is limited** on this model and requires prior configuration via **Armoury Crate**).*
+
+### Operating Systems & Desktop Environment
+* **Distributions:** CachyOS (Handheld Edition), Bazzite (KDE), Nobara (KDE / Handheld), Arch Linux, and SteamOS 3.7+.
+* **Immutable systems:** Installs cleanly in user space (`~/.local`) and `/etc`, so **it does not require disabling read-only mode (`steamos-readonly`)** on SteamOS or Bazzite.
+* **Desktop environment:** Exclusive to **KDE Plasma 6** for the desktop widget (**no GNOME support**); native Gamescope / Steam Big Picture integration in Gaming Mode.
+
+### Technical Requirements
+* **Linux Kernel:** Version **6.13 or higher** (required for `asus-armoury` and custom fan curve interfaces).
+* **Dependencies & Permissions:** `python3`, `python-websockets` (automatically configured by the installer if missing), and `sudo` access to enable the system service and run the isolated `root:root` hardware backend in `/etc/ally-center/`.
+
+### ⚠️ Note on Other Control Managers
+Do not run other hardware managers simultaneously (such as Handheld Daemon / HHD, SimpleDeckyTDP, PowerControl, OpenRGB, or aggressive `power-profiles-daemon` / `tuned` profiles), as they will overwrite hardware values at the same time and cause conflicts or unexpected behavior. Disable TDP, fan, and RGB control in those tools before using **Center ROG Ally / Ally X**.
+
+---
+
+## 🚀 Installation & Uninstallation
+
+### Quick Installation
+1. Clone this repository on your device:
    ```bash
    git clone https://github.com/Godblackk/ally-center-kde
    cd ally-center-kde
    ```
-
-2. Run the installation script:
+2. Grant execution permissions and run the installer:
    ```bash
    chmod +x install.sh
    ./install.sh
    ```
+   *(The script installs the KDE Plasma widget, deploys the `root:root` protected backend in `/etc/ally-center/`, configures `sudoers` hardware permissions, and enables the Gaming Mode bridge service).*
+3. **Add to Desktop (Desktop Mode):** Right-click your KDE Plasma panel or desktop → **Add or Manage Widgets** → search for **Center ROG Ally** and add it.
 
-3. Add the widget to your KDE Plasma panel:
-   * Right-click on your taskbar → **Enter Edit Mode** → **Add Widgets...**
-   * Search for **Center ROG Ally / Ally X** and drag it onto your panel.
-
----
-
-## 🗑️ Uninstallation
-
-To completely remove the widget, `sudoers` rules, `systemd` services, and saved configuration:
-
+### Uninstallation
+To remove the widget, stop background services, and clean up all system rules and `/etc/ally-center/`, run from the repository folder:
 ```bash
 chmod +x uninstall.sh
 ./uninstall.sh
@@ -178,6 +200,12 @@ chmod +x uninstall.sh
 
 ---
 
+## 🛠️ Technical Architecture
+
+Want to know how the project works under the hood (direct communication with `asus-armoury`, 64-byte HID packets via `/dev/hidraw*`, state persistence, and Steam CEF injection)? Check out the **[Technical Architecture](ARQUITECTURA.md)** document.
+
+---
+
 ## 📄 License
 
-This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
+This project is distributed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for more details.

@@ -236,7 +236,7 @@ PlasmoidItem {
             let rutaSh = rutaLimpia.replace("ally_center.py", "estado.sh")
             ejecutor.connectSource("/bin/sh " + rutaSh)
         } else {
-            ejecutor.connectSource("sudo python3 " + rutaLimpia + " " + args)
+            ejecutor.connectSource("sudo /usr/bin/python3 /etc/ally-center/ally_center.py " + args)
         }
     }
 

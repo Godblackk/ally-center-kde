@@ -165,15 +165,17 @@ Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gam
 * **ASUS ROG Xbox Ally / Ally X (2025):** Soporte nativo para control de TDP, energía y ventiladores mediante `asus-armoury`. *(Nota: el control de iluminación **RGB es limitado** en este modelo y requiere configuración previa mediante **Armoury Crate**).*
 
 ### Sistemas Operativos y Entorno de Escritorio
-* **Distribuciones:** CachyOS (Handheld Edition), Bazzite (KDE), Arch Linux y SteamOS 3.7+.
-* **Entorno:** Exclusivo para **KDE Plasma 6** para el widget de escritorio (**sin soporte para GNOME**); integración nativa con Gamescope/Steam Big Picture en Modo Juego.
+* **Distribuciones:** CachyOS (Handheld Edition), Bazzite (KDE), Nobara (KDE / Handheld), Arch Linux y SteamOS 3.7+.
+* **Sistemas inmutables:** Se instala limpiamente en espacio de usuario (`~/.local`) y `/etc`, por lo que **no requiere desactivar el modo solo lectura (`steamos-readonly`)** en SteamOS ni Bazzite.
+* **Entorno de escritorio:** Exclusivo para **KDE Plasma 6** para el widget de escritorio (**sin soporte para GNOME**); integración nativa con Gamescope / Steam Big Picture en Modo Juego.
 
 ### Requisitos Técnicos
-* **Kernel Linux:** Versión **6.13 o superior** (necesario para `asus-armoury` y control de ventiladores).
-* **Dependencias y permisos:** `python3`, `python-websockets` (autoinstalables) y acceso `sudo` para servicios y reglas `udev` en `/dev/hidraw*`.
+* **Kernel Linux:** Versión **6.13 o superior** (necesario para `asus-armoury` y el control de ventiladores).
+* **Dependencias y permisos:** `python3`, `python-websockets` (el instalador la configura automáticamente si falta) y acceso `sudo` para habilitar el servicio del sistema y ejecutar el backend de hardware aislado bajo `root:root` en `/etc/ally-center/`.
+
 
 ### ⚠️ Nota sobre Otros Gestores de Control
-No ejecutes de forma simultánea otros gestores de hardware (como Handheld Daemon/HHD, SimpleDeckyTDP, PowerControl, OpenRGB o perfiles agresivos de `power-profiles-daemon`/`tuned`), ya que sobreescribirán los valores del hardware y provocarán inestabilidad. Desactiva el control de TDP, ventiladores y RGB en dichas herramientas antes de usar **Center ROG Ally / Ally X**.
+No ejecutes de forma simultánea otros gestores de hardware (como Handheld Daemon / HHD, SimpleDeckyTDP, PowerControl, OpenRGB o perfiles agresivos de `power-profiles-daemon` / `tuned`), ya que intentarán sobrescribir los valores del hardware al mismo tiempo y provocarán conflictos o cambios inesperados. Desactiva el control de TDP, ventiladores y RGB en dichas herramientas antes de usar **Center ROG Ally / Ally X**.
 
 ---
 
