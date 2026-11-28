@@ -12,7 +12,7 @@
 
 **Centro de control nativo de energía, gestión térmica e iluminación RGB para ASUS ROG Ally y ROG Ally X en Linux.**
 
-Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gaming Mode**, comunicándose directamente con el kernel (`asus-armoury` / `asus_custom_fan_curve`) y dispositivos HID sin demonios pesados en segundo plano.
+Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gaming Mode**, comunicándose directamente con el kernel (`asus-armoury` / `asus_custom_fan_curve`) y dispositivos HID sin demons pesados en segundo plano.
 
 </div>
 
@@ -20,7 +20,7 @@ Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gam
 
 ## ✨ Características Principales
 
-* **Telemetría y Sincronización en Vivo (`Sync ON`):** Lectura en tiempo real de RPM independientes (CPU y GPU), temperatura de la APU (°C), consumo del chip (W) y estado de batería/corriente, sincronizados automáticamente entre el escritorio y el modo juego.
+* **Telemetría y Sincronización Flexible (`Sync ON / OFF`):** Lectura en tiempo real de RPM independientes (CPU y GPU), temperatura de la APU (°C), consumo del chip (W) y estado de batería/corriente. Permite mantener ambos entornos sincronizados al instante o **desactivar la sincronización (`Sync OFF`)** para usar configuraciones totalmente independientes entre el Modo Escritorio y el Modo Juego.
 * **Control Total de Energía (TDP):** Perfiles rápidos (**Ahorro 13W**, **Equilibrado 17W**, **Rendimiento 30W**), modo **Límite TDP Manual** con deslizador y accesos directos (`13W`, `17W`, `25W`, `30W`), interruptores dedicados para **Impulso SPPT / FPPT**, **CPU Boost** y **Cuidado de Batería (80%)**.
 * **Gestión Térmica y Ventiladores:** Modo **Automático (BIOS)**, **Manual (Perfiles)** con opción de vincular **CPU + GPU** o regular cada ventilador por separado, y **Curva Personalizada** de 8 puntos (30 °C a 100 °C) con gráfica interactiva e indicador térmico en tiempo real en KDE, además de edición **Cascada** o **Todos juntos** en Modo Juego.
 * **Iluminación RGB e Inteligencia por Sensores:** Control directo mediante `/dev/hidraw*` con modo **Fijo** (paleta de colores rápidos y mezclador RGB 0–255), efectos animados (**Respiración**, **Ciclo de Colores**, **Arcoíris** con control de velocidad) y modos dinámicos por sensor (**Temperatura APU**, **Nivel de Batería** y **Ciclo Horario**).
