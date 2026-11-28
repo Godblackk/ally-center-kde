@@ -1276,14 +1276,6 @@ JS_INJECT = """
 
         if (accion === "A") {
             if (act && act.tagName === "INPUT" && act.type === "range") {
-                if (__allySliderGrabbed === act) {
-                    act.classList.remove("ally-slider-grabbed");
-                    __allySliderGrabbed = null;
-                } else {
-                    if (__allySliderGrabbed) __allySliderGrabbed.classList.remove("ally-slider-grabbed");
-                    __allySliderGrabbed = act;
-                    act.classList.add("ally-slider-grabbed");
-                }
                 return;
             }
             if (act && act.dataset && act.dataset.subcard === "1") {
@@ -1348,10 +1340,29 @@ JS_INJECT = """
         ["vgp_onbuttondown", "vgp_onbuttonup", "vgp_direction", "keydown", "keyup", "keypress"].forEach(evName => {
             window.addEventListener(evName, (e) => {
                 const sec = document.getElementById("ally-center-qam-section");
-                if (__allyNavActivo && sec && __allyEsEditable(sec)) {
-                    e.stopImmediatePropagation();
-                    e.preventDefault();
+                if (!__allyNavActivo || !sec || !__allyEsEditable(sec)) return;
+
+                // 27 = Boton Steam / Guia | 28 = Boton QAM (···) (Ally y mandos externos)
+                if (e.detail && (e.detail.button === 27 || e.detail.button === 28)) {
+                    if (evName === "vgp_onbuttondown") {
+                        __allyDetenerHold();
+                        const mP = document.getElementById("ally-perfil-menu");
+                        if (mP) mP.style.display = "none";
+                        const mF = document.getElementById("ally-fan-modo-menu");
+                        if (mF) mF.style.display = "none";
+                        __allySubcardActiva = null;
+                        __allyNavActivo = false;
+                        window.__allyEstabaEnUltimoSteam = false;
+                        __allyLimpiarFoco();
+                        sec.classList.remove("ally-gp-active");
+                    }
+                    // No hacemos preventDefault ni stopImmediatePropagation:
+                    // Steam recibe 27 o 28 y cierra el QAM o abre el menu Steam al instante.
+                    return;
                 }
+
+                e.stopImmediatePropagation();
+                e.preventDefault();
             }, true);
         });
         document.addEventListener("focusin", (e) => {
@@ -1362,6 +1373,27 @@ JS_INJECT = """
             }
         }, true);
     }
+
+
+    if (!window.__allyVisibilityHooked) {
+        window.__allyVisibilityHooked = true;
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && __allyNavActivo) {
+                __allyDetenerHold();
+                const mP = document.getElementById("ally-perfil-menu");
+                if (mP) mP.style.display = "none";
+                const mF = document.getElementById("ally-fan-modo-menu");
+                if (mF) mF.style.display = "none";
+                __allySubcardActiva = null;
+                __allyNavActivo = false;
+                window.__allyEstabaEnUltimoSteam = false;
+                __allyLimpiarFoco();
+                const sec = document.getElementById("ally-center-qam-section");
+                if (sec) sec.classList.remove("ally-gp-active");
+            }
+        });
+    }
+
 
     if (!window.__allySteamInputHooked && typeof SteamClient !== "undefined" && SteamClient.Input && SteamClient.Input.RegisterForControllerInputMessages) {
         window.__allySteamInputHooked = true;
