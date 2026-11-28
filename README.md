@@ -161,8 +161,8 @@ Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gam
 ## 🧩 Compatibilidad y Requisitos
 
 ### Consolas Soportadas (Familia ASUS ROG Ally)
-* **ASUS ROG Ally (Z1 / Z1 Extreme — 2023) y Ally X (2024):** Compatibilidad completa con ajuste de TDP (hasta 30W/35W), control de ventiladores, RGB y límite de carga al 80%.
-* **ASUS ROG Xbox Ally / Ally X (2025):** Soporte mediante interfaces nativas del kernel (`asus-armoury`) e `hidraw` con detección dinámica de nodos según el firmware.
+* **ASUS ROG Ally (Z1 / Z1 Extreme — 2023) y Ally X (2024):** Compatibilidad completa con ajuste de TDP (**hasta 25W en batería / 30W en corriente**), control de ventiladores, iluminación RGB nativa y límite de carga al 80%.
+* **ASUS ROG Xbox Ally / Ally X (2025):** Soporte nativo para control de TDP, energía y ventiladores mediante `asus-armoury`. *(Nota: el control de iluminación **RGB es limitado** en este modelo y requiere configuración previa mediante **Armoury Crate**).*
 
 ### Sistemas Operativos y Entorno de Escritorio
 * **Distribuciones:** CachyOS (Handheld Edition), Bazzite (KDE), Arch Linux y SteamOS 3.7+.
