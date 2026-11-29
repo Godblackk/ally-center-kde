@@ -15,22 +15,41 @@ This document details the internal architecture, hardware interfaces, inter-proc
 The project is split into three decoupled layers to keep memory usage minimal (~19.5 MB RAM), avoid blocking the graphical interface, and enforce strict privilege separation:
 
 ```text
-┌─────────────────────────────┐      ┌──────────────────────────────────┐
-│   KDE Plasma 6 Plasmoid     │      │   Steam Gaming Mode (QAM)        │
-│   (QML / JavaScript)        │      │   (CEF WebSocket Injection)      │
-└──────────────┬──────────────┘      └────────────────┬─────────────────┘
-               │                                      │
-               ▼ (sudo NOPASSWD)                      ▼ (subprocess)
-┌───────────────────────────────────────────────────────────────────────┐
-│                 Privileged Hardware Backend (Python 3)                │
-│                 /etc/ally-center/ally_center.py (root:root)           │
-└───────┬──────────────────────────┬────────────────────────────┬───────┘
-        │                          │                            │
-        ▼                          ▼                            ▼
-┌───────────────┐        ┌───────────────────┐        ┌─────────────────┐
-│ asus-armoury  │        │ asus_custom_fan   │        │  /dev/hidraw*   │
-│ (TDP / Boost) │        │ (PWM Fan Curves)  │        │  (Aura RGB MCU) │
-└───────────────┘        └───────────────────┘        └─────────────────┘
+┌┌─────────────────────────────────────────────────────────────────────────┐
+│                           PRESENTATION LAYER                            │
+│  ┌───────────────────────────────┐   ┌───────────────────────────────┐  │
+│  │  KDE Plasma 6 Plasmoid        │   │  Steam Gaming Mode (QAM)      │  │
+│  │  (main.qml + i18n.js)         │   │  (CEF HTML/JS Injection)      │  │
+│  └───────────────┬───────────────┘   └───────────────┬───────────────┘  │
+└──────────────────┼───────────────────────────────────┼──────────────────┘
+                   │                                   │
+                   ▼ Plasma DataSource / Executable    ▼ WebSocket (127.0.0.1:8080)
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        BRIDGE & SERVICES LAYER                          │
+│                                                                         │
+│  ally_steam_bridge.py (systemd --user)                                  │
+│  • Detects Gamescope / Steam Big Picture state                          │
+│  • Injects native tab into QuickAccess & captures gamepad (A/B/D-Pad)   │
+│  • Reads real-time telemetry (APU, battery, temperatures, RPM)          │
+└──────────────────────────────────┬──────────────────────────────────────┘
+                                   │
+                                   ▼ sudo /usr/bin/python3 (NOPASSWD)
+┌─────────────────────────────────────────────────────────────────────────┐
+│                       PRIVILEGED HARDWARE LAYER                         │
+│                                                                         │
+│  ally_center.py (Python 3 — /etc/ally-center/ally_center.py, root:root) │
+│  • Reads & writes sysfs attributes (asus-armoury / hwmon)               │
+│  • Sends raw 64-byte HID packets via /dev/hidraw* (Joystick Ring RGB)   │
+│  • Persists state in /etc/ally-center.json                              │
+│  • Restores active profile on boot / resume from suspend                │
+└──────────────────────────────────┬──────────────────────────────────────┘
+                                   │
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                     LINUX KERNEL (≥ 6.13) & FIRMWARE                    │
+│  /sys/class/firmware-attributes/asus-armoury/  •  /dev/hidraw*  •  ACPI │
+└─────────────────────────────────────────────────────────────────────────┘
+
 ```
 
 ---
