@@ -1,3 +1,11 @@
+<div align="right">
+
+🌐 **Idioma / Language:** **Español** | [English](ARQUITECTURA.en.md)
+
+</div>
+
+
+
 # 🏗️ Arquitectura Técnica — Center ROG Ally / Ally X
 
 Este documento describe el diseño interno, los protocolos de comunicación con el hardware y el flujo de servicios en segundo plano de **Center ROG Ally / Ally X**.
@@ -111,7 +119,7 @@ Toda modificación realizada desde el plasmoid de KDE o desde el QAM de Steam ac
 ### 4.2. Servicios Activos y Telemetría Ligera
 * **`estado.sh` (POSIX Shell):** Lee directamente los nodos `hwmon`, `asus-armoury`, `power_supply` y `/etc/ally-center.json` en milisegundos sin levantar intérpretes de Python en cada refresco.
 * **`ally-center.service` (Sistema):** Se ejecuta al iniciar el sistema (`multi-user.target`) y al despertar de suspensión (`post` en `systemd-sleep`) llamando a `ally_center.py boot` para reaplicar toda la configuración guardada.
-* **`ally-steam-bridge.service` (Usuario):** Demonio ligero que mantiene viva la integración con el QAM de Steam, gestiona la salida en un toque con botones **Steam / QAM (`···`)** y ejecuta el bucle de telemetría.
+* **`ally-steam-bridge.service` (Usuario):** Demon ligero que mantiene viva la integración con el QAM de Steam, gestiona la salida en un toque con botones **Steam / QAM (`···`)** y ejecuta el bucle de telemetría.
 
 ---
 

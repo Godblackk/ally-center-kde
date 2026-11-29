@@ -202,7 +202,7 @@ chmod +x uninstall.sh
 
 ## 🛠️ Technical Architecture
 
-Want to know how the project works under the hood (direct communication with `asus-armoury`, 64-byte HID packets via `/dev/hidraw*`, state persistence, and Steam CEF injection)? Check out the **[Technical Architecture](ARQUITECTURA.md)** document.
+Want to know how the project works under the hood (direct communication with `asus-armoury`, 64-byte HID packets via `/dev/hidraw*`, state persistence, and Steam CEF injection)? Check out the **[Technical Architecture](ARQUITECTURA.en.md)** document.
 
 ---
 

@@ -1,0 +1,102 @@
+<div align="right">
+
+🌐 **Language / Idioma:** [Español](ARQUITECTURA.md) | **English**
+
+</div>
+
+# 🛠️ Technical Architecture & Design — Center ROG Ally / Ally X
+
+This document details the internal architecture, hardware interfaces, inter-process communication (IPC), and security model of **Center ROG Ally / Ally X** for Linux.
+
+---
+
+## 1. General Architecture Overview
+
+The project is split into three decoupled layers to keep memory usage minimal (~19.5 MB RAM), avoid blocking the graphical interface, and enforce strict privilege separation:
+
+```text
+┌─────────────────────────────┐      ┌──────────────────────────────────┐
+│   KDE Plasma 6 Plasmoid     │      │   Steam Gaming Mode (QAM)        │
+│   (QML / JavaScript)        │      │   (CEF WebSocket Injection)      │
+└──────────────┬──────────────┘      └────────────────┬─────────────────┘
+               │                                      │
+               ▼ (sudo NOPASSWD)                      ▼ (subprocess)
+┌───────────────────────────────────────────────────────────────────────┐
+│                 Privileged Hardware Backend (Python 3)                │
+│                 /etc/ally-center/ally_center.py (root:root)           │
+└───────┬──────────────────────────┬────────────────────────────┬───────┘
+        │                          │                            │
+        ▼                          ▼                            ▼
+┌───────────────┐        ┌───────────────────┐        ┌─────────────────┐
+│ asus-armoury  │        │ asus_custom_fan   │        │  /dev/hidraw*   │
+│ (TDP / Boost) │        │ (PWM Fan Curves)  │        │  (Aura RGB MCU) │
+└───────────────┘        └───────────────────┘        └─────────────────┘
+```
+
+---
+
+## 2. Hardware Control Layer (`ally_center.py`)
+
+### 2.1. Model Detection (`detectar_modelo`)
+Reads `/sys/devices/virtual/dmi/id/product_name` to automatically identify the console and adjust safe TDP limits:
+* **`RC72LA` (ROG Ally X) & `RC71L` (ROG Ally Z1 / Z1 Extreme):** TDP range from `7W` to **`25W` on battery** and up to **`30W` on AC power**.
+* **ASUS ROG Xbox Ally / Ally X:** Native support for TDP, power, and fan control via `asus-armoury` (RGB lighting is limited by HID firmware and requires prior configuration via Armoury Crate).
+
+### 2.2. Power & TDP Management (`asus-armoury` & ACPI)
+Interacts directly with the kernel `firmware-attributes` subsystem (`/sys/class/firmware-attributes/asus-armoury/attributes/`):
+* **Sustained Power (`ppt_pl1_spl`):** Adjusts base TDP (`7W–25W` battery / `7W–30W` AC).
+* **Short-Term Boost (`ppt_pl2_sppt` & `ppt_fppt`):** Configures 2-minute and 10-second turbo power limits when SPPT/FPPT boost is active.
+* **ACPI Platform Profile & CPU Boost:** Synchronizes `/sys/firmware/acpi/platform_profile`, `power-profiles-daemon`, `/sys/devices/system/cpu/cpufreq/boost`, and battery charge threshold (`/sys/class/power_supply/BAT0/charge_control_end_threshold` at `80%` or `100%`).
+
+### 2.3. Custom Fan Curves (`asus_custom_fan_curve`)
+Dynamically locates the `hwmon` node whose `name` attribute matches `asus_custom_fan_curve`:
+* **Independent control:** `pwm1` drives the **CPU** fan and `pwm2` drives the **GPU** fan.
+* **Supported modes:**
+  * `auto`: Disables manual curve (`pwm1_enable = 2`, `pwm2_enable = 2`), returning fan control to the EC firmware.
+  * `manual`: Writes a flat 8-point curve (`[pct] * 8`) and commits `pwmX_enable = 1`. Supports linked (`vincular_fans: true`) or independent percentages (`cpu_pct` and `gpu_pct`), applying both channels sequentially in a single call to allow individual fan stop (`0 RPM` below the EC thermal threshold).
+  * `curva`: Writes 8 `(temperature °C, speed %)` pairs into `pwmX_auto_point1_temp`..`8` and `pwmX_auto_point1_pwm`..`8`, setting `pwmX_enable = 1` upon completion.
+### 2.4. Direct RGB Lighting (`hidraw` & Aura MCU)
+Locates the ASUS N-Key / Aura lighting controller (`VID 0x0B05`, `PID 0x1ABE` / `0x18C6`) via `/sys/class/hidraw/hidraw*/device/uevent` and communicates through raw 64-byte HID packets:
+* **Hardware Modes:** Static (`0x00`), Breathing (`0x01`), Color Cycle (`0x02`), and Rainbow (`0x03`) with configurable animation speed (`1–3`) and brightness scaling (`0–100%`).
+* **Sensor-Driven Dynamic Modes:**
+  * `temp`: Maps real-time APU temperature (`30 °C` cool blue → `65 °C` amber → `90 °C` alert red).
+  * `bateria`: Maps `BAT0` charge percentage (`0%` red → `50%` yellow → `100%` green).
+  * `hora`: Adjusts color tone smoothly across morning, afternoon, evening, and night cycles.
+
+---
+
+## 3. Steam Gaming Mode Integration (`ally_steam_bridge.py`)
+
+Instead of relying on Decky Loader or external plugin frameworks, the bridge connects directly to Steam's local Chromium Embedded Framework (CEF) debugging socket (`http://127.0.0`):
+* **DOM & QAM Injection:** Injects a native-styled control tab directly into Steam's Quick Access Menu (`QuickAccess_...` / `SP` window) with automatic detection of 7 system languages.
+* **Native Controller Navigation:** Implements a full spatial focus manager (`D-Pad`, analog sticks, `A/B` buttons, triggers) supporting both the built-in Ally gamepad and external controllers, plus instant one-press exit via the **Steam** and **QAM (`···`)** hardware buttons.
+* **Bidirectional IPC:** Communicates with the backend via local WebSocket (`ws://127.0.0.1:8765`), forwarding hardware commands and pushing live telemetry updates.
+
+---
+
+## 4. Persistence, Telemetry, and `systemd` Services
+
+### 4.1. Centralized Storage & Independent Profiles (`/etc/ally-center.json`)
+Every change made from the KDE plasmoid or Steam QAM updates `/etc/ally-center.json`, storing:
+* Sync mode **`sync_modos`** (`Sync ON` global or independent profiles under `perfiles_modo.desktop` and `perfiles_modo.game`).
+* Active ACPI profile, `spl`, `sppt`, `fppt` limits, and `boost` / `bateria_80` toggles.
+* Fan mode (`auto`, `manual`, `curva`), `vincular_fans` state, percentages (`fan_pct`, `cpu_pct`, `gpu_pct`), and the 8 thermal curve points.
+* RGB mode (`fijo`, `respiracion`, `ciclos`, `arcoiris`, plus sensor modes `temp`, `bateria`, `hora`), `[R, G, B]` color, speed, and brightness level.
+
+### 4.2. Active Services & Lightweight Telemetry
+* **`estado.sh` (POSIX Shell):** Reads `hwmon`, `asus-armoury`, `power_supply`, and `/etc/ally-center.json` directly in milliseconds without spawning Python interpreters on every refresh.
+* **`ally-center.service` (System):** Runs at boot (`multi-user.target`) and upon resume from suspend (`post` in `systemd-sleep`), calling `ally_center.py boot` to restore all saved settings.
+* **`ally-steam-bridge.service` (User):** Ultra-lightweight daemon (~19.5 MB RAM) that maintains Steam QAM integration, handles instant exit via **Steam / QAM (`···`)** buttons, and runs the telemetry loop.
+
+---
+
+## 5. Security Model & Permissions (`sudoers`)
+
+To avoid running graphical interfaces or web services with `root` privileges, the project enforces the **principle of least privilege**:
+* Both the KDE plasmoid and `ally_steam_bridge.py` run entirely under the unprivileged user session.
+* The installer (`install.sh`) deploys the privileged backend into an isolated `root:root` (`chmod 755`) path at `/etc/ally-center/ally_center.py`, preventing unprivileged processes from modifying the authorized script.
+* Creates a strict rule in `/etc/sudoers.d/ally-center`:
+  ```text
+  user ALL=(ALL) NOPASSWD: /usr/bin/python3 /etc/ally-center/ally_center.py *
+  ```
+* `ally_center.py` uses exclusive file locks (`fcntl.flock`) to prevent race conditions and validates all numeric inputs (watts, `0–100%` PWM percentages, and `0–255` RGB values) before writing to any kernel node.
