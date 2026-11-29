@@ -75,13 +75,15 @@ Dynamically locates the `hwmon` node whose `name` attribute matches `asus_custom
   * `auto`: Disables manual curve (`pwm1_enable = 2`, `pwm2_enable = 2`), returning fan control to the EC firmware.
   * `manual`: Writes a flat 8-point curve (`[pct] * 8`) and commits `pwmX_enable = 1`. Supports linked (`vincular_fans: true`) or independent percentages (`cpu_pct` and `gpu_pct`), applying both channels sequentially in a single call to allow individual fan stop (`0 RPM` below the EC thermal threshold).
   * `curva`: Writes 8 `(temperature °C, speed %)` pairs into `pwmX_auto_point1_temp`..`8` and `pwmX_auto_point1_pwm`..`8`, setting `pwmX_enable = 1` upon completion.
-### 2.4. Direct RGB Lighting (`hidraw` & Aura MCU)
-Locates the ASUS N-Key / Aura lighting controller (`VID 0x0B05`, `PID 0x1ABE` / `0x18C6`) via `/sys/class/hidraw/hidraw*/device/uevent` and communicates through raw 64-byte HID packets:
-* **Hardware Modes:** Static (`0x00`), Breathing (`0x01`), Color Cycle (`0x02`), and Rainbow (`0x03`) with configurable animation speed (`1–3`) and brightness scaling (`0–100%`).
-* **Sensor-Driven Dynamic Modes:**
-  * `temp`: Maps real-time APU temperature (`30 °C` cool blue → `65 °C` amber → `90 °C` alert red).
-  * `bateria`: Maps `BAT0` charge percentage (`0%` red → `50%` yellow → `100%` green).
-  * `hora`: Adjusts color tone smoothly across morning, afternoon, evening, and night cycles.
+  
+### 2.4. Direct RGB Lighting via HID (`/dev/hidraw*`)
+Instead of relying solely on `sysfs` LED nodes, `ally_center.py` locates the joystick HID controller by inspecting `UEVENT` in `/sys/class/hidraw/hidraw*/device/uevent`:
+* **Supported IDs:** `00000B05:00001B4C` (**ROG Ally X**) and `00000B05:00001ABE` (**ROG Ally**).
+* **Packet protocol & hardware modes:** Sends raw 64-byte binary frames with the ASUS Aura header (`0x5A, 0xB3, ...`) followed by the apply frame (`0x5A, 0xB4` / `0x5A, 0xB5`), supporting brightness scaling (`0–100%`), speed (`1–3`), and native MCU effects: `fijo` / static (`0x00`), `respiracion` / breathing (`0x01`), `ciclo` / color cycle (`0x02`), and `arcoiris` / rainbow (`0x03`).
+* **Sensor-driven dynamic modes:**
+  * `temp`: Maps real-time APU temperature (`≤ 48 °C` cool cyan → `65 °C` yellow → `85 °C` red, with 2 °C hysteresis) and automatically switches to fast hardware breathing (`0x01`) in pure red as a critical thermal alert at **≥ 90 °C**.
+  * `bateria`: Maps `BAT0` charge percentage (`≤ 10%` critical red → `25%` yellow → `> 60%` or charging in green).
+  * `hora`: Adjusts lighting tone automatically across time-of-day periods (morning pure white, afternoon cyan, night anti-glare red).
 
 ---
 

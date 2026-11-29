@@ -87,7 +87,12 @@ Localiza dinámicamente el nodo `hwmon` cuyo atributo `name` corresponde a `asus
 ### 2.4. Iluminación RGB Directa por HID (`/dev/hidraw*`)
 En lugar de depender exclusivamente de nodos LED de `sysfs`, `ally_center.py` localiza el dispositivo HID de los joysticks inspeccionando `UEVENT` en `/sys/class/hidraw/hidraw*/device/uevent`:
 * **IDs soportados:** `00000B05:00001B4C` (**ROG Ally X**) y `00000B05:00001ABE` (**ROG Ally**).
-* **Protocolo de paquetes:** Envía tramas binarias de 64 bytes con cabecera ASUS Aura (`0x5A, 0xB3, ...`) para aplicar color RGB, brillo (0–100 %) y efectos nativos por hardware (`fijo`, `respiracion`, `ciclos`, `arcoiris`, `pulso`), seguidas de la trama de confirmación (`0x5A, 0xB4` / `0x5A, 0xB5`).
+* **Protocolo y modos hardware:** Envía tramas binarias de 64 bytes con cabecera ASUS Aura (`0x5A, 0xB3, ...`) seguidas de la confirmación (`0x5A, 0xB4` / `0x5A, 0xB5`), soportando brillo (0–100 %), velocidad (`1–3`) y los modos nativos del MCU: `fijo` (`0x00`), `respiracion` (`0x01`), `ciclo` (`0x02`) y `arcoiris` (`0x03`).
+* **Modos dinámicos por sensor:**
+  * `temp`: Mapea la temperatura en tiempo real de la APU (`≤ 48 °C` cian → `65 °C` amarillo → `85 °C` rojo, con histéresis de 2 °C) y conmuta automáticamente a respiración rápida (`0x01`) en rojo puro como alerta crítica al alcanzar los **≥ 90 °C**.
+  * `bateria`: Mapea el porcentaje de carga de `BAT0` (`≤ 10 %` rojo crítico → `25 %` amarillo → `> 60 %` o cargando en verde).
+  * `hora`: Ajusta el tono de luz automáticamente según la franja horaria (mañana blanco puro, tarde cian, noche rojo anti-deslumbramiento).
+
 ---
 
 ## 3. Puente con Steam Gaming Mode (`ally_steam_bridge.py`)
