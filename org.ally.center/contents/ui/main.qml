@@ -1299,7 +1299,7 @@ PlasmoidItem {
                     // Controles de color (solo visibles en modo Fijo)
                     ColumnLayout {
                         Layout.fillWidth: true
-                        visible: root.rgbModo === "fijo" || root.rgbModo === "respiracion" || root.rgbModo === "pulso"
+                        visible: root.rgbModo === "fijo" || root.rgbModo === "respiracion"
                         enabled: root.rgbBrillo > 0
                         opacity: root.rgbBrillo > 0 ? 1.0 : 0.45
                         spacing: Kirigami.Units.smallSpacing

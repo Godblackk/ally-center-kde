@@ -337,7 +337,6 @@ MODOS_HW_AURA = {
     "respiracion": 0x01,
     "ciclo": 0x02,
     "arcoiris": 0x03,
-    "pulso": 0x04,
 }
 
 VELOCIDADES_AURA = {
@@ -406,7 +405,19 @@ def ajustar_rgb(modo, r, g, b, brillo_pct, activo=True, vel=2):
     if os.path.exists(CACHE_TRAMO_FILE):
         os.remove(CACHE_TRAMO_FILE)
     rc, gc, bc = calcular_color_dinamico(modo_valido, *rgb_list)
-    escribir_led_rgb(rc, gc, bc, brillo if activo_bool else 0, modo_hw=MODOS_HW_AURA[modo_valido], vel=vel_int)
+    modo_hw, vel_final = resolver_modo_vel(modo_valido, vel_int) if activo_bool else (0, vel_int)
+    escribir_led_rgb(rc, gc, bc, brillo if activo_bool else 0, modo_hw=modo_hw, vel=vel_final)
+
+
+
+def resolver_modo_vel(modo, vel):
+    if modo == "temp":
+        try:
+            if os.path.exists(CACHE_TRAMO_FILE) and open(CACHE_TRAMO_FILE).read().strip() == "5":
+                return MODOS_HW_AURA["respiracion"], 3
+        except Exception:
+            pass
+    return MODOS_HW_AURA.get(modo, 0x00), vel
 
 
 
@@ -422,17 +433,19 @@ def calcular_color_dinamico(modo, r_base=0, g_base=210, b_base=255):
             except Exception:
                 pass
 
-        # Histéresis de 2 °C al bajar para evitar parpadeo en fronteras (65/66, 75/76, 85/86)
-        if temp > 85 or (prev_tramo == 4 and temp > 83):
-            tramo = 4   # Rojo (> 85 °C)
+        # Histéresis de 2 °C al bajar para evitar parpadeo en fronteras
+        if temp >= 90 or (prev_tramo == 5 and temp >= 88):
+            tramo = 5   # 🚨 ALERTA CRÍTICA (>= 90 °C): Parpadeo hardware rápido
+        elif temp > 85 or (prev_tramo == 4 and temp > 83):
+            tramo = 4   # Rojo fijo (86 - 89 °C)
         elif temp > 75 or (prev_tramo == 3 and temp > 73):
             tramo = 3   # Naranja (76 - 85 °C)
         elif temp > 65 or (prev_tramo == 2 and temp > 63):
             tramo = 2   # Amarillo (66 - 75 °C)
-        elif temp > 35 or (prev_tramo == 1 and temp > 33):
-            tramo = 1   # Verde (36 - 65 °C)
+        elif temp > 48 or (prev_tramo == 1 and temp > 46):
+            tramo = 1   # Verde (49 - 65 °C)
         else:
-            tramo = 0   # Cian / Azul (<= 35 °C)
+            tramo = 0   # Cian / Azul (<= 48 °C)
 
         try:
             with open(tramo_file, "w") as tf:
@@ -443,13 +456,13 @@ def calcular_color_dinamico(modo, r_base=0, g_base=210, b_base=255):
         colores_temp = (
             (0, 210, 255),  # 0: Cian / Azul
             (0, 255, 0),    # 1: Verde
-            (255, 165, 0),  # 2: Amarillo
-            (255, 110, 0),  # 3: Naranja
-            (255, 0, 0),    # 4: Rojo
+            (255, 220, 0),  # 2: Amarillo
+            (255, 65, 0),   # 3: Naranja
+            (255, 0, 0),    # 4: Rojo fijo
+            (255, 0, 0),    # 5: Rojo alerta crítica (>= 90 °C)
         )
         return colores_temp[tramo]
          # Rojo (> 85 °C)
-
 
     elif modo == "bateria":
         if cargador_conectado():
@@ -533,8 +546,9 @@ def restaurar_boot():
         brillo_rgb = estado.get("rgb_brillo", 80)
         activo_rgb = estado.get("rgb_activo", True)
         vel_rgb = estado.get("rgb_vel", 2)
-        rc, gc, bc = calcular_color_dinamico(modo_rgb, *rgb_vals)
-        escribir_led_rgb(rc, gc, bc, brillo_rgb if activo_rgb else 0, modo_hw=MODOS_HW_AURA.get(modo_rgb, 0x00), vel=vel_rgb)
+        m_hw, v_hw = resolver_modo_vel(modo_rgb, vel_rgb)
+        escribir_led_rgb(rc, gc, bc, brillo_rgb if activo_rgb else 0, modo_hw=m_hw if activo_rgb else 0, vel=v_hw)
+
 
 
 if __name__ == "__main__":
@@ -610,10 +624,11 @@ if __name__ == "__main__":
         ajustar_rgb(args[0], args[1], args[2], args[3], args[4], activo_arg, vel_arg)
         sys.exit(0)
     elif comando == "rgb_live" and len(args) >= 5:
-        m_rgb, r_s, g_s, b_s, br_s, *_ = args
+        m_rgb, r_s, g_s, b_s, br_s = args[:5]
         vel_live = int(args[5]) if len(args) >= 6 else 2
         rc, gc, bc = calcular_color_dinamico(m_rgb, int(r_s), int(g_s), int(b_s))
-        escribir_led_rgb(rc, gc, bc, int(br_s), guardar_mcu=False, modo_hw=MODOS_HW_AURA.get(m_rgb, 0x00), vel=vel_live)
+        m_hw, v_hw = resolver_modo_vel(m_rgb, vel_live)
+        escribir_led_rgb(rc, gc, bc, int(br_s), guardar_mcu=False, modo_hw=m_hw, vel=v_hw)
         sys.exit(0)
     elif comando == "rgb_tick":
         est = cargar_estado_sistema()
@@ -623,13 +638,17 @@ if __name__ == "__main__":
         if m in ("bateria", "temp", "hora") and br > 0:
             rgb_base = st.get("rgb", [0, 210, 255])
             rc, gc, bc = calcular_color_dinamico(m, int(rgb_base[0]), int(rgb_base[1]), int(rgb_base[2]))
+            m_hw, v_hw = resolver_modo_vel(m, st.get("rgb_vel", 2))
             cache_file = CACHE_TICK_FILE
-            firma = f"{rc},{gc},{bc},{br}"
+            firma = f"{rc},{gc},{bc},{br},{m_hw}"
             prev = open(cache_file).read().strip() if os.path.exists(cache_file) else ""
             if firma != prev:
-                escribir_led_rgb(rc, gc, bc, br, guardar_mcu=False)
+                escribir_led_rgb(rc, gc, bc, br, guardar_mcu=False, modo_hw=m_hw, vel=v_hw)
                 with open(cache_file, "w") as cf:
                     cf.write(firma)
+
+
+
         sys.exit(0)
     elif comando == "guardar_curva" and args:
         puntos = [int(x) for x in args.pop(0).split(",")]
