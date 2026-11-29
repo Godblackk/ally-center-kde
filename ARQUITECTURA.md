@@ -42,7 +42,7 @@ El proyecto está dividido en tres capas desacopladas para garantizar seguridad,
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                     CAPA PRIVILEGIADA DE HARDWARE                       │
 │                                                                         │
-│   ally_center.py (Python 3)                                             │
+│  ally_center.py (Python 3 — /etc/ally-center/ally_center.py, root:root) │
 │   • Lee y escribe atributos sysfs (asus-armoury / hwmon)                │
 │   • Envía tramas HID crudas por /dev/hidraw* (RGB Joysticks)            │
 │   • Persiste estado en /etc/ally-center.json                            │
