@@ -15,8 +15,9 @@ This document details the internal architecture, hardware interfaces, inter-proc
 The project is split into three decoupled layers to keep memory usage minimal (~19.5 MB RAM), avoid blocking the graphical interface, and enforce strict privilege separation:
 
 ```text
-┌┌─────────────────────────────────────────────────────────────────────────┐
+┌─────────────────────────────────────────────────────────────────────────┐
 │                           PRESENTATION LAYER                            │
+|                                                                         |
 │  ┌───────────────────────────────┐   ┌───────────────────────────────┐  │
 │  │  KDE Plasma 6 Plasmoid        │   │  Steam Gaming Mode (QAM)      │  │
 │  │  (main.qml + i18n.js)         │   │  (CEF HTML/JS Injection)      │  │
