@@ -92,7 +92,7 @@ PlasmoidItem {
     }
 
 
-    property string scriptPath: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/plasma/plasmoids/org.ally.center/contents/scripts/ally_center.py"
+    property string scriptPath: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/plasma/plasmoids/org.ally.center/contents/scripts/estado.sh"
 
     // Guarda todos los ajustes actuales en Plasma
     function guardarConfig() {
@@ -231,15 +231,13 @@ PlasmoidItem {
     }
 
     function ejecutarComando(args) {
-        let rutaLimpia = scriptPath.toString().replace("file://", "")
         if (args === "estado") {
-            let rutaSh = rutaLimpia.replace("ally_center.py", "estado.sh")
-            ejecutor.connectSource("/bin/sh " + rutaSh)
+            let rutaSh = scriptPath.toString().replace("file://", "")
+            ejecutor.connectSource("/bin/sh \"" + rutaSh + "\"")
         } else {
             ejecutor.connectSource("sudo /usr/bin/python3 /etc/ally-center/ally_center.py " + args)
         }
     }
-
     function aplicarPreset(porcentaje) {
         root.vincularFans = true
         root.velAmbos = porcentaje

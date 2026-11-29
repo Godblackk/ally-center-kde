@@ -113,10 +113,10 @@ Every change made from the KDE plasmoid or Steam QAM updates `/etc/ally-center.j
 ## 5. Security Model & Permissions (`sudoers`)
 
 To avoid running graphical interfaces or web services with `root` privileges, the project enforces the **principle of least privilege**:
-* Both the KDE plasmoid and `ally_steam_bridge.py` run entirely under the unprivileged user session.
-* The installer (`install.sh`) deploys the privileged backend into an isolated `root:root` (`chmod 755`) path at `/etc/ally-center/ally_center.py`, preventing unprivileged processes from modifying the authorized script.
-* Creates a strict rule in `/etc/sudoers.d/ally-center`:
+* Both the KDE plasmoid and `ally_steam_bridge.py` run entirely under the unprivileged user session (enforcing strict local-only `127.0.0.1` / `localhost` WebSocket validation for Steam CEF).
+* The installer (`install.sh`) deploys the privileged backend into an isolated `root:root` (`chmod 755`) directory at `/etc/ally-center/ally_center.py`, preventing unprivileged processes from modifying or replacing the authorized script.
+* Creates a strict rule in `/etc/sudoers.d/ally-center` (`chmod 440`), pre-validated via `visudo -cf`:
   ```text
   user ALL=(ALL) NOPASSWD: /usr/bin/python3 /etc/ally-center/ally_center.py *
   ```
-* `ally_center.py` uses exclusive file locks (`fcntl.flock`) to prevent race conditions and validates all numeric inputs (watts, `0–100%` PWM percentages, and `0–255` RGB values) before writing to any kernel node.
+* `ally_center.py` stores its exclusive file locks (`fcntl.flock`) and runtime caches inside `/run/ally-center` (`root:root`, `0755`) rather than `/tmp` to prevent symlink attacks, and strictly validates all numeric inputs (watts, `0–100%` PWM percentages, and `0–255` RGB values) before writing to any kernel node.

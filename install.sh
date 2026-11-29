@@ -46,12 +46,36 @@ msg "==> Configurando backend protegido y permisos de hardware..." \
     "==> Configuring protected backend and hardware permissions..."
 
 sudo mkdir -p "$ALLY_SECURE_DIR"
+sudo chown root:root "$ALLY_SECURE_DIR"
+sudo chmod 755 "$ALLY_SECURE_DIR"
+
 sudo cp "$PLASMOID_DIR/contents/scripts/ally_center.py" "$ALLY_SCRIPT"
 sudo chown root:root "$ALLY_SCRIPT"
 sudo chmod 755 "$ALLY_SCRIPT"
 
-echo "$USUARIO ALL=(ALL) NOPASSWD: /usr/bin/python3 $ALLY_SCRIPT *" | sudo tee /etc/sudoers.d/ally-center > /dev/null
-sudo chmod 440 /etc/sudoers.d/ally-center
+# Asegurar permisos estrictos en el archivo de configuración
+if [ ! -f /etc/ally-center.json ]; then
+    echo "{}" | sudo tee /etc/ally-center.json > /dev/null
+fi
+sudo chown root:root /etc/ally-center.json
+sudo chmod 644 /etc/ally-center.json
+
+# Configurar sudoers con validación automática mediante visudo
+SUDOERS_FILE="/etc/sudoers.d/ally-center"
+SUDOERS_TMP="/etc/sudoers.d/ally-center.tmp"
+
+echo "$USUARIO ALL=(ALL) NOPASSWD: /usr/bin/python3 $ALLY_SCRIPT *" | sudo tee "$SUDOERS_TMP" > /dev/null
+sudo chmod 440 "$SUDOERS_TMP"
+
+if sudo visudo -cf "$SUDOERS_TMP" > /dev/null 2>&1; then
+    sudo mv "$SUDOERS_TMP" "$SUDOERS_FILE"
+else
+    sudo rm -f "$SUDOERS_TMP"
+    msg "Error: La sintaxis de sudoers falló la validación de visudo." \
+        "Error: sudoers syntax failed visudo validation."
+    exit 1
+fi
+
 
 # 5. Servicio de persistencia al arrancar el sistema (restaura TDP, curva y RGB)
 printf "[Unit]

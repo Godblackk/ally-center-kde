@@ -30,8 +30,6 @@ Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gam
 
 ---
 
----
-
 ## 📸 Capturas de Pantalla
 
 ### 🎮 Modo Juego (Integración Nativa en QAM)

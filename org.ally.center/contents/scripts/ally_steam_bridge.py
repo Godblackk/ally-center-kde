@@ -1504,6 +1504,8 @@ JS_INJECT = """
 
 
 async def manejar_target(ws_url):
+    if not ws_url.startswith(("ws://127.0.0.1:", "ws://localhost:")):
+        return
     try:
         async with websockets.connect(ws_url) as ws:
             await ws.send(json.dumps({"id": 1, "method": "Runtime.enable"}))

@@ -26,9 +26,11 @@ sudo systemctl daemon-reload
 # 3. Eliminar reglas de sudoers, configuraciones y archivos temporales
 sudo rm -f /etc/sudoers.d/ally-center
 sudo rm -f /etc/ally-center.json
+sudo rm -rf /run/ally-center
 rm -f "$HOME/.config/environment.d/ally-center.conf"
 rm -f /tmp/ally_fast_cmd.sh
 command -v flatpak >/dev/null 2>&1 && flatpak override --user --unset-env=SDL_JOYSTICK_HIDAPI 2>/dev/null || true
+
 
 # 4. Eliminar widget de KDE Plasma 6 e icono
 kpackagetool6 -t Plasma/Applet -r org.ally.center 2>/dev/null || true

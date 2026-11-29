@@ -269,6 +269,14 @@ def ajustar_perfil(indice):
 
 
 CONFIG_SISTEMA = "/etc/ally-center.json"
+RUN_DIR = "/run/ally-center"
+os.makedirs(RUN_DIR, mode=0o755, exist_ok=True)
+
+LOCK_FILE = f"{RUN_DIR}/ally_center.lock"
+CACHE_TRAMO_FILE = f"{RUN_DIR}/ally_temp_tramo"
+CACHE_TICK_FILE = f"{RUN_DIR}/ally_rgb_tick_cache"
+CACHE_RGB_FILE = f"{RUN_DIR}/ally_rgb_cache"
+
 MODO_ACTUAL = "desktop"
 CLAVES_PERFIL = (
     "curva", "tdp_manual", "tdp", "tdp_boost", "perfil", "boost",
@@ -393,10 +401,10 @@ def ajustar_rgb(modo, r, g, b, brillo_pct, activo=True, vel=2):
     guardar_estado_sistema("rgb_brillo", brillo)
     guardar_estado_sistema("rgb_activo", activo_bool)
     guardar_estado_sistema("rgb_vel", vel_int)
-    if os.path.exists("/tmp/ally_rgb_cache"):
-        os.remove("/tmp/ally_rgb_cache")
-    if os.path.exists("/tmp/ally_temp_tramo"):
-        os.remove("/tmp/ally_temp_tramo")
+    if os.path.exists(CACHE_RGB_FILE):
+        os.remove(CACHE_RGB_FILE)
+    if os.path.exists(CACHE_TRAMO_FILE):
+        os.remove(CACHE_TRAMO_FILE)
     rc, gc, bc = calcular_color_dinamico(modo_valido, *rgb_list)
     escribir_led_rgb(rc, gc, bc, brillo if activo_bool else 0, modo_hw=MODOS_HW_AURA[modo_valido], vel=vel_int)
 
@@ -406,7 +414,7 @@ def ajustar_rgb(modo, r, g, b, brillo_pct, activo=True, vel=2):
 def calcular_color_dinamico(modo, r_base=0, g_base=210, b_base=255):
     if modo == "temp":
         temp = leer_temp_apu() or 50
-        tramo_file = "/tmp/ally_temp_tramo"
+        tramo_file = CACHE_TRAMO_FILE
         prev_tramo = -1
         if os.path.exists(tramo_file):
             try:
@@ -543,7 +551,7 @@ if __name__ == "__main__":
     comando = args.pop(0)
 
     if comando != "estado":
-        lock_fd = open("/tmp/ally_center.lock", "w")
+        lock_fd = open(LOCK_FILE, "w")
         fcntl.flock(lock_fd, fcntl.LOCK_EX)
 
     if comando == "estado":
@@ -615,7 +623,7 @@ if __name__ == "__main__":
         if m in ("bateria", "temp", "hora") and br > 0:
             rgb_base = st.get("rgb", [0, 210, 255])
             rc, gc, bc = calcular_color_dinamico(m, int(rgb_base[0]), int(rgb_base[1]), int(rgb_base[2]))
-            cache_file = "/tmp/ally_rgb_tick_cache"
+            cache_file = CACHE_TICK_FILE
             firma = f"{rc},{gc},{bc},{br}"
             prev = open(cache_file).read().strip() if os.path.exists(cache_file) else ""
             if firma != prev:

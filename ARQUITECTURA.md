@@ -126,10 +126,10 @@ Toda modificación realizada desde el plasmoid de KDE o desde el QAM de Steam ac
 ## 5. Modelo de Seguridad y Permisos (`sudoers`)
 
 Para evitar ejecutar interfaces gráficas o servicios web con privilegios de superusuario (`root`), el proyecto aplica el **principio de mínimo privilegio**:
-* Tanto el plasmoid de KDE como `ally_steam_bridge.py` corren completamente bajo el usuario normal sin privilegios.
-* El instalador (`install.sh`) despliega el backend privilegiado en una ruta aislada propiedad de `root:root` (`chmod 755`): `/etc/ally-center/ally_center.py`, impidiendo que procesos sin privilegios alteren el script autorizado.
-* Crea una regla estricta en `/etc/sudoers.d/ally-center`:
+* Tanto el plasmoid de KDE como `ally_steam_bridge.py` corren completamente bajo la sesión de usuario normal sin privilegios (validando además que la conexión CEF apunte exclusivamente a `127.0.0.1` / `localhost`).
+* El instalador (`install.sh`) despliega el backend privilegiado en una ruta aislada propiedad de `root:root` (`chmod 755`): `/etc/ally-center/ally_center.py`, impidiendo que procesos sin privilegios alteren o sustituyan el script autorizado.
+* Crea una regla estricta en `/etc/sudoers.d/ally-center` (`chmod 440`), validada previamente mediante `visudo -cf`:
   ```text
   usuario ALL=(ALL) NOPASSWD: /usr/bin/python3 /etc/ally-center/ally_center.py *
   ```
-* `ally_center.py` utiliza bloqueos exclusivos (`fcntl.flock`) para evitar condiciones de carrera y valida todos los argumentos numéricos (vatios, porcentajes PWM `0–100 %` y valores RGB `0–255`) antes de escribir en cualquier nodo del kernel.
+* `ally_center.py` almacena sus bloqueos exclusivos (`fcntl.flock`) y cachés volátiles en `/run/ally-center` (`root:root`, `0755`) en lugar de `/tmp` para evitar ataques por enlaces simbólicos (*symlinks*), y valida estrictamente todos los argumentos numéricos (vatios, porcentajes PWM `0–100 %` y valores RGB `0–255`) antes de escribir en cualquier nodo del kernel.
