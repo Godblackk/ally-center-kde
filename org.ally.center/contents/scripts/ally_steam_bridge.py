@@ -652,6 +652,7 @@ JS_INJECT = """
         const slAmbos = box.querySelector("#ally-fan-ambos-slider");
         slAmbos.oninput = () => {
             __allyPintarRellenoSlider(slAmbos);
+            window.__allyUltimaEdicion = Date.now();
             const pct = parseInt(slAmbos.value);
             estado.fan_pct = pct;
             estado.cpu_pct = pct;
@@ -663,6 +664,7 @@ JS_INJECT = """
         const slCpu = box.querySelector("#ally-fan-cpu-slider");
         slCpu.oninput = () => {
             __allyPintarRellenoSlider(slCpu);
+            window.__allyUltimaEdicion = Date.now();
             estado.cpu_pct = parseInt(slCpu.value);
             actualizarUI();
             clearTimeout(timerFanMan);
@@ -671,6 +673,7 @@ JS_INJECT = """
         const slGpu = box.querySelector("#ally-fan-gpu-slider");
         slGpu.oninput = () => {
             __allyPintarRellenoSlider(slGpu);
+            window.__allyUltimaEdicion = Date.now();
             estado.gpu_pct = parseInt(slGpu.value);
             actualizarUI();
             clearTimeout(timerFanMan);
@@ -696,6 +699,7 @@ JS_INJECT = """
         slidersFan.forEach((sl, idx) => {
             sl.oninput = () => {
                 __allyPintarRellenoSlider(sl);
+                window.__allyUltimaEdicion = Date.now();
                 const v = parseInt(sl.value);
                 if (curvaTodosJuntos) {
                     estado.curva = estado.curva.map(() => v);
@@ -782,6 +786,7 @@ JS_INJECT = """
         let timerRgb = null;
         brilloSlider.oninput = () => {
             if (estado.rgb_brillo === 0) return;
+            window.__allyUltimaEdicion = Date.now();
             const v = Math.max(5, parseInt(brilloSlider.value));
             estado.rgb_brillo = v;
             estado.rgb_brillo_previo = v;
@@ -1196,7 +1201,7 @@ JS_INJECT = """
     }
     window.__allyManejarMando = function(accion) {
         const now = Date.now();
-        if (accion === __allyLastAcc && (now - __allyLastTs) < 85) return;
+        if (accion === __allyLastAcc && (now - __allyLastTs) < 45) return;
         __allyLastTs = now; __allyLastAcc = accion;
 
         const sec = document.getElementById("ally-center-qam-section");
@@ -1718,7 +1723,7 @@ async def bucle_principal():
                     debe_disparar = False
                     if ultimo_estado_rgb is None or ultimo_estado_rgb[0] != modo_rgb or ultimo_estado_rgb[2] != brillo_rgb:
                         debe_disparar = True
-                    elif modo_rgb == "temp" and abs(val_actual - ultimo_estado_rgb[1]) >= 2:
+                    elif modo_rgb == "temp" and (abs(val_actual - ultimo_estado_rgb[1]) >= 2 or (val_actual >= 90 and ultimo_estado_rgb[1] < 90) or (val_actual < 88 and ultimo_estado_rgb[1] >= 88)):
                         debe_disparar = True
                     elif modo_rgb == "bateria" and abs(val_actual - ultimo_estado_rgb[1]) >= 3:
                         debe_disparar = True
