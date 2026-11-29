@@ -54,8 +54,9 @@ El proyecto está dividido en tres capas desacopladas para garantizar seguridad,
 
 ### 2.1. Detección de Modelo (`detectar_modelo`)
 Lee `/sys/devices/virtual/dmi/id/product_name` para identificar automáticamente la consola y ajustar sus límites seguros de TDP:
-* **`RC72LA` (ROG Ally X):** Rango TDP de `7W` a `30W` (con boost SPPT/FPPT hasta `35W`).
-* **`RC71L` (ROG Ally Z1 / Z1 Extreme):** Rango TDP de `7W` a `30W` ajustado a las especificaciones térmicas de la primera generación.
+* **`RC72LA` (ROG Ally X) y `RC71L` (ROG Ally Z1 / Z1 Extreme):** Rango TDP de `7W` a **`25W` en batería** y hasta **`30W` conectado a corriente AC**.
+* **ASUS ROG Xbox Ally / Ally X:** Soporte nativo para TDP, energía y ventiladores mediante `asus-armoury` (iluminación RGB limitada por firmware HID, requiere configuración previa en Armoury Crate).
+
 
 ### 2.2. Perfiles de Energía, TDP, Boost y Batería (`sysfs`)
 * **Perfil ACPI:** `/sys/firmware/acpi/platform_profile` (`quiet`, `balanced`, `performance`).
@@ -71,8 +72,9 @@ Localiza dinámicamente el nodo `hwmon` cuyo atributo `name` corresponde a `asus
 * **Control independiente:** `pwm1` controla el ventilador de **CPU** y `pwm2` el de **GPU**.
 * **Modos soportados:**
   * `auto`: Deshabilita la curva manual (`pwm1_enable = 2`, `pwm2_enable = 2`) devolviendo el control al firmware.
-  * `manual`: Escribe una curva plana de 8 puntos (`[pct] * 8`) con `pwmX_enable = 1`. Soporta porcentajes vinculados (`vincular_fans: true`) o independientes (`cpu_pct` y `gpu_pct`).
-  * `curva`: Escribe 8 pares `(temperatura °C, velocidad %)` en `pwmX_auto_point1_temp`..`8` y `pwmX_auto_point1_pwm`..`8`.
+  * `manual`: Escribe una curva plana de 8 puntos (`[pct] * 8`) con `pwmX_enable = 1`. Soporta porcentajes vinculados (`vincular_fans: true`) o independientes (`cpu_pct` y `gpu_pct`), aplicando ambos canales en secuencia atómica para permitir el apagado individual (`0 RPM` debajo del umbral térmico del EC).
+  * `curva`: Escribe 8 pares `(temperatura °C, velocidad %)` en `pwmX_auto_point1_temp`..`8` y `pwmX_auto_point1_pwm`..`8`, escribiendo `pwmX_enable = 1` al finalizar.
+
 
 ### 2.4. Iluminación RGB Directa por HID (`/dev/hidraw*`)
 En lugar de depender exclusivamente de nodos LED de `sysfs`, `ally_center.py` localiza el dispositivo HID de los joysticks inspeccionando `UEVENT` en `/sys/class/hidraw/hidraw*/device/uevent`:
@@ -97,18 +99,19 @@ Para evitar conflictos con el sistema de foco espacial de SteamUI (`GamepadUI`),
 
 ---
 
-## 4. Persistencia, Vigilante y Servicios `systemd`
+## 4. Persistencia, Telemetría y Servicios `systemd`
 
-### 4.1. Almacenamiento Centralizado (`/etc/ally-center.json`)
-Toda modificación realizada desde el plasmoid de KDE o desde el QAM de Steam actualiza atómicamente `/etc/ally-center.json`, guardando:
+### 4.1. Almacenamiento Centralizado y Modos Independientes (`/etc/ally-center.json`)
+Toda modificación realizada desde el plasmoid de KDE o desde el QAM de Steam actualiza `/etc/ally-center.json`, guardando:
+* Modo de sincronización **`sync_modos`** (`Sync ON` global o perfiles independientes en `perfiles_modo.desktop` y `perfiles_modo.game`).
 * Perfil ACPI activo, valores `spl`, `sppt`, `fppt` y estado de `boost` / `bateria_80`.
 * Modo de ventilador (`auto`, `manual`, `curva`), estado `vincular_fans`, porcentajes (`fan_pct`, `cpu_pct`, `gpu_pct`) y los 8 puntos de la curva térmica.
-* Modo RGB, color `[R, G, B]` y nivel de brillo.
+* Modo RGB (`fijo`, `respiracion`, `ciclos`, `arcoiris` y modos por sensor `temp`, `bateria`, `hora`), color `[R, G, B]`, velocidad y nivel de brillo.
 
-### 4.2. Servicios Activos
-* **`ally-center-restore.service` (Sistema):** Se ejecuta al iniciar el sistema (`multi-user.target`) y al despertar de suspensión (`post` en `systemd-sleep`) llamando a `ally_center.py restaurar` para reaplicar toda la configuración guardada (incluyendo ventiladores independientes si `vincular_fans` es `false`).
-* **`ally-steam-bridge.service` (Usuario):** Demonio ligero que mantiene viva la integración con el QAM de Steam y ejecuta el bucle de telemetría.
-* **Vigilante de Perfil Activo (`vigilar`):** Supervisa cada 1.5 segundos que eventos externos del sistema operativo (como conectar o desconectar el cargador USB-C) no alteren el perfil ACPI ni los límites TDP definidos por el usuario.
+### 4.2. Servicios Activos y Telemetría Ligera
+* **`estado.sh` (POSIX Shell):** Lee directamente los nodos `hwmon`, `asus-armoury`, `power_supply` y `/etc/ally-center.json` en milisegundos sin levantar intérpretes de Python en cada refresco.
+* **`ally-center.service` (Sistema):** Se ejecuta al iniciar el sistema (`multi-user.target`) y al despertar de suspensión (`post` en `systemd-sleep`) llamando a `ally_center.py boot` para reaplicar toda la configuración guardada.
+* **`ally-steam-bridge.service` (Usuario):** Demonio ligero que mantiene viva la integración con el QAM de Steam, gestiona la salida en un toque con botones **Steam / QAM (`···`)** y ejecuta el bucle de telemetría.
 
 ---
 
@@ -116,8 +119,9 @@ Toda modificación realizada desde el plasmoid de KDE o desde el QAM de Steam ac
 
 Para evitar ejecutar interfaces gráficas o servicios web con privilegios de superusuario (`root`), el proyecto aplica el **principio de mínimo privilegio**:
 * Tanto el plasmoid de KDE como `ally_steam_bridge.py` corren completamente bajo el usuario normal sin privilegios.
-* El script `install.sh` crea una regla estricta en `/etc/sudoers.d/ally-center`:
+* El instalador (`install.sh`) despliega el backend privilegiado en una ruta aislada propiedad de `root:root` (`chmod 755`): `/etc/ally-center/ally_center.py`, impidiendo que procesos sin privilegios alteren el script autorizado.
+* Crea una regla estricta en `/etc/sudoers.d/ally-center`:
   ```text
-  usuario ALL=(ALL) NOPASSWD: /usr/bin/python3 /home/usuario/.local/share/plasma/plasmoids/org.ally.center/contents/scripts/ally_center.py *
+  usuario ALL=(ALL) NOPASSWD: /usr/bin/python3 /etc/ally-center/ally_center.py *
   ```
-* `ally_center.py` valida y sanea todos los argumentos numéricos (rangos seguros de vatios, porcentajes PWM mínimos del 25 % y valores RGB `0–255`) antes de escribir en cualquier nodo del kernel.
+* `ally_center.py` utiliza bloqueos exclusivos (`fcntl.flock`) para evitar condiciones de carrera y valida todos los argumentos numéricos (vatios, porcentajes PWM `0–100 %` y valores RGB `0–255`) antes de escribir en cualquier nodo del kernel.
