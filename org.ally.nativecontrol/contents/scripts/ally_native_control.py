@@ -1,15 +1,57 @@
 #!/usr/bin/env python3
-import glob
-import json
-import os
-import sys
+import fcntl
 import glob
 import json
 import os
 import subprocess
 import sys
 import time
-import fcntl
+
+CONFIG_SISTEMA = "/etc/ally-native-control.json"
+RUN_DIR = "/run/ally-native-control"
+os.makedirs(RUN_DIR, mode=0o755, exist_ok=True)
+
+LOCK_FILE = f"{RUN_DIR}/ally_native_control.lock"
+CACHE_TRAMO_FILE = f"{RUN_DIR}/ally_temp_tramo"
+CACHE_TICK_FILE = f"{RUN_DIR}/ally_rgb_tick_cache"
+CACHE_RGB_FILE = f"{RUN_DIR}/ally_rgb_cache"
+
+MODO_ACTUAL = "desktop"
+CLAVES_PERFIL = (
+    "curva", "tdp_manual", "tdp", "tdp_boost", "perfil", "boost",
+    "bateria_80", "rgb_modo", "rgb", "rgb_brillo", "rgb_vel",
+    "modo_fan", "fan_pct", "vincular_fans", "cpu_pct", "gpu_pct"
+)
+
+
+def detectar_hardware():
+    try:
+        with open("/sys/devices/virtual/dmi/id/product_name", "r") as f:
+            prod = f.read().strip()
+    except Exception:
+        prod = ""
+
+    if "Xbox Ally X" in prod or "RC73XA" in prod:
+        return {"modelo": "Xbox Ally X Native Control", "soporta_rgb": False}
+    elif "Xbox Ally" in prod or "RC73" in prod:
+        return {"modelo": "Xbox Ally Native Control", "soporta_rgb": False}
+    elif "Ally X" in prod or "RC72" in prod:
+        return {"modelo": "Ally X Native Control", "soporta_rgb": True}
+    elif "Ally" in prod or "RC71" in prod:
+        return {"modelo": "Ally Native Control", "soporta_rgb": True}
+    return {"modelo": "Ally X Native Control", "soporta_rgb": True}
+
+
+HW_INFO = detectar_hardware()
+
+
+def detectar_modelo():
+    return HW_INFO["modelo"]
+
+
+def soporta_rgb():
+    return HW_INFO["soporta_rgb"]
+
 
 def buscar_hwmon(nombre_objetivo):
     for archivo_name in glob.glob("/sys/class/hwmon/hwmon*/name"):
@@ -36,15 +78,31 @@ def leer_temp_apu():
     return 0
 
 
+def escribir_json_atomico(ruta, datos):
+    ruta_tmp = f"{ruta}.tmp"
+    try:
+        with open(ruta_tmp, "w") as f:
+            json.dump(datos, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(ruta_tmp, ruta)
+    except Exception:
+        try:
+            if os.path.exists(ruta_tmp):
+                os.remove(ruta_tmp)
+        except Exception:
+            pass
+
+
 def leer_estado():
     datos = {
         "modelo": detectar_modelo(),
+        "soporta_rgb": soporta_rgb(),
         "cpu_rpm": 0,
         "gpu_rpm": 0,
         "temp": 0,
         "watts": "0.0",
         "ac_conectado": cargador_conectado()
-
     }
     carpeta_asus = buscar_hwmon("asus")
     if carpeta_asus:
@@ -102,7 +160,6 @@ def leer_estado():
     except Exception:
         pass
 
-
     if os.path.exists(CONFIG_SISTEMA):
         try:
             cfg = cargar_estado_sistema()
@@ -115,14 +172,11 @@ def leer_estado():
             if "tdp" in datos:
                 max_w_ui = 30 if datos["ac_conectado"] else 25
                 datos["tdp"] = max(7, min(max_w_ui, int(datos["tdp"])))
-
         except Exception:
             pass
 
-
-
-
     print(json.dumps(datos))
+
 
 def cambiar_modo(carpeta, modo):
     valor = "1" if modo == "manual" else "2"
@@ -132,37 +186,42 @@ def cambiar_modo(carpeta, modo):
             with open(ruta, "w") as f:
                 f.write(valor)
 
-def aplicar_puntos(carpeta, canales, lista_porcentajes):
+
+def _escribir_puntos_canal(carpeta, canal, lista_porcentajes):
     temps_validas = range(30, 105, 10)
+    for idx, temp in enumerate(temps_validas, start=1):
+        ruta_temp = os.path.join(carpeta, f"{canal}_auto_point{idx}_temp")
+        if os.path.exists(ruta_temp):
+            with open(ruta_temp, "w") as f:
+                f.write(str(temp))
+    for idx, pct in enumerate(lista_porcentajes, start=1):
+        valor_pwm = str(int(max(0, min(100, int(pct))) * 2.55))
+        ruta_punto = os.path.join(carpeta, f"{canal}_auto_point{idx}_pwm")
+        if os.path.exists(ruta_punto):
+            with open(ruta_punto, "w") as f:
+                f.write(valor_pwm)
+
+
+def aplicar_puntos(carpeta, canales, lista_porcentajes):
     for canal in canales:
-        for idx, temp in enumerate(temps_validas, start=1):
-            ruta_temp = os.path.join(carpeta, f"{canal}_auto_point{idx}_temp")
-            if os.path.exists(ruta_temp):
-                with open(ruta_temp, "w") as f:
-                    f.write(str(temp))
-        for idx, pct in enumerate(lista_porcentajes, start=1):
-            valor_pwm = str(int(max(0, min(100, int(pct))) * 2.55))
-            ruta_punto = os.path.join(carpeta, f"{canal}_auto_point{idx}_pwm")
-            if os.path.exists(ruta_punto):
-                with open(ruta_punto, "w") as f:
-                    f.write(valor_pwm)
+        _escribir_puntos_canal(carpeta, canal, lista_porcentajes)
+    for canal in canales:
         ruta_enable = os.path.join(carpeta, f"{canal}_enable")
         if os.path.exists(ruta_enable):
             with open(ruta_enable, "w") as f:
                 f.write("1")
 
 
-def detectar_modelo():
-    try:
-        with open("/sys/devices/virtual/dmi/id/product_name", "r") as f:
-            prod = f.read().strip()
-        if "Ally X" in prod or "RC72" in prod:
-            return "Center ROG Ally X"
-        elif "Ally" in prod or "RC71" in prod:
-            return "Center ROG Ally"
-    except Exception:
-        pass
-    return "Center ROG Ally X"
+def aplicar_puntos_separados(carpeta, puntos_cpu, puntos_gpu):
+    # Escribir primero los 8 puntos de pwm1 y los 8 puntos de pwm2, luego activar ambos juntos
+    _escribir_puntos_canal(carpeta, "pwm1", puntos_cpu)
+    _escribir_puntos_canal(carpeta, "pwm2", puntos_gpu)
+    for canal in ("pwm1", "pwm2"):
+        ruta_enable = os.path.join(carpeta, f"{canal}_enable")
+        if os.path.exists(ruta_enable):
+            with open(ruta_enable, "w") as f:
+                f.write("1")
+
 
 def ajustar_tdp(watts, boost_pico=None):
     w_configurado = max(7, min(30, int(watts)))
@@ -191,13 +250,12 @@ def ajustar_tdp(watts, boost_pico=None):
                     val_escribir = max(min_hw, min(max_hw, w))
                 with open(ruta, "w") as f:
                     f.write(str(val_escribir))
+                time.sleep(0.015)
             except Exception:
                 pass
     guardar_estado_sistema("tdp", w_configurado)
     guardar_estado_sistema("tdp_manual", True)
     guardar_estado_sistema("tdp_boost", bool(boost_pico) and (w_configurado >= 25))
-
-
 
 
 def ajustar_boost(activo):
@@ -208,8 +266,8 @@ def ajustar_boost(activo):
                 f.write("1" if activo == "1" else "0")
         except Exception:
             pass
-
     guardar_estado_sistema("boost", activo == "1")
+
 
 def ajustar_bateria(limite_80):
     ruta = "/sys/class/power_supply/BAT0/charge_control_end_threshold"
@@ -232,7 +290,6 @@ def cargador_conectado():
         except Exception:
             pass
     return False
-
 
 
 def ajustar_perfil(indice):
@@ -262,27 +319,11 @@ def ajustar_perfil(indice):
             try:
                 with open(ruta_w, "w") as f:
                     f.write(str(val))
+                time.sleep(0.015)
             except Exception:
                 pass
     guardar_estado_sistema("perfil", idx)
     guardar_estado_sistema("tdp_manual", False)
-
-
-CONFIG_SISTEMA = "/etc/ally-center.json"
-RUN_DIR = "/run/ally-center"
-os.makedirs(RUN_DIR, mode=0o755, exist_ok=True)
-
-LOCK_FILE = f"{RUN_DIR}/ally_center.lock"
-CACHE_TRAMO_FILE = f"{RUN_DIR}/ally_temp_tramo"
-CACHE_TICK_FILE = f"{RUN_DIR}/ally_rgb_tick_cache"
-CACHE_RGB_FILE = f"{RUN_DIR}/ally_rgb_cache"
-
-MODO_ACTUAL = "desktop"
-CLAVES_PERFIL = (
-    "curva", "tdp_manual", "tdp", "tdp_boost", "perfil", "boost",
-    "bateria_80", "rgb_modo", "rgb", "rgb_brillo", "rgb_vel",
-    "modo_fan", "fan_pct", "vincular_fans", "cpu_pct", "gpu_pct"
-)
 
 
 def cargar_estado_sistema():
@@ -318,16 +359,10 @@ def guardar_estado_sistema(clave, valor):
         else:
             estado[clave] = valor
 
-    try:
-        with open(CONFIG_SISTEMA, "w") as f:
-            json.dump(estado, f, indent=2)
-    except Exception:
-        pass
-
+    escribir_json_atomico(CONFIG_SISTEMA, estado)
 
 
 LED_RGB_DIR = "/sys/class/leds/ally:rgb:joystick_rings"
-
 
 MODOS_HW_AURA = {
     "fijo": 0x00,
@@ -360,6 +395,8 @@ def calibrar_color_mcu(r, g, b):
 
 
 def escribir_led_rgb(r, g, b, brillo_pct, guardar_mcu=True, modo_hw=0x00, vel=2):
+    if not soporta_rgb():
+        return
     pct = max(0, min(100, int(brillo_pct)))
     factor = pct / 100.0
     r_c, g_c, b_c = calibrar_color_mcu(r, g, b)
@@ -381,15 +418,16 @@ def escribir_led_rgb(r, g, b, brillo_pct, guardar_mcu=True, modo_hw=0x00, vel=2)
                 dev = "/dev/" + os.path.basename(h)
                 fd = os.open(dev, os.O_RDWR | os.O_NONBLOCK)
                 os.write(fd, pkt_color)
+                time.sleep(0.015)
                 os.write(fd, pkt_apply)
                 os.close(fd)
         except Exception:
             pass
 
 
-
-
 def ajustar_rgb(modo, r, g, b, brillo_pct, activo=True, vel=2):
+    if not soporta_rgb():
+        return
     modo_valido = modo if modo in MODOS_HW_AURA else "fijo"
     rgb_list = [max(0, min(255, int(r))), max(0, min(255, int(g))), max(0, min(255, int(b)))]
     brillo = max(0, min(100, int(brillo_pct)))
@@ -409,7 +447,6 @@ def ajustar_rgb(modo, r, g, b, brillo_pct, activo=True, vel=2):
     escribir_led_rgb(rc, gc, bc, brillo if activo_bool else 0, modo_hw=modo_hw, vel=vel_final)
 
 
-
 def resolver_modo_vel(modo, vel):
     if modo == "temp":
         try:
@@ -418,8 +455,6 @@ def resolver_modo_vel(modo, vel):
         except Exception:
             pass
     return MODOS_HW_AURA.get(modo, 0x00), vel
-
-
 
 
 def calcular_color_dinamico(modo, r_base=0, g_base=210, b_base=255):
@@ -435,7 +470,7 @@ def calcular_color_dinamico(modo, r_base=0, g_base=210, b_base=255):
 
         # Histéresis de 2 °C al bajar para evitar parpadeo en fronteras
         if temp >= 90 or (prev_tramo == 5 and temp >= 88):
-            tramo = 5   # 🚨 ALERTA CRÍTICA (>= 90 °C): Parpadeo hardware rápido
+            tramo = 5   # ALERTA CRÍTICA (>= 90 °C): Parpadeo hardware rápido
         elif temp > 85 or (prev_tramo == 4 and temp > 83):
             tramo = 4   # Rojo fijo (86 - 89 °C)
         elif temp > 75 or (prev_tramo == 3 and temp > 73):
@@ -462,7 +497,6 @@ def calcular_color_dinamico(modo, r_base=0, g_base=210, b_base=255):
             (255, 0, 0),    # 5: Rojo alerta crítica (>= 90 °C)
         )
         return colores_temp[tramo]
-         # Rojo (> 85 °C)
 
     elif modo == "bateria":
         if cargador_conectado():
@@ -496,7 +530,6 @@ def calcular_color_dinamico(modo, r_base=0, g_base=210, b_base=255):
     return (int(r_base), int(g_base), int(b_base))
 
 
-
 def restaurar_boot():
     if not os.path.exists(CONFIG_SISTEMA):
         return
@@ -513,7 +546,6 @@ def restaurar_boot():
         if "perfil" in estado:
             ajustar_perfil(estado["perfil"])
         time.sleep(0.5)
-
 
     if "boost" in estado:
         ajustar_boost("1" if estado["boost"] else "0")
@@ -532,23 +564,21 @@ def restaurar_boot():
             else:
                 cpu_pct = max(25, min(100, int(estado.get("cpu_pct", estado.get("fan_pct", 50)))))
                 gpu_pct = max(25, min(100, int(estado.get("gpu_pct", estado.get("fan_pct", 50)))))
-                aplicar_puntos(carpeta_curva, ("pwm1",), [cpu_pct] * 8)
-                aplicar_puntos(carpeta_curva, ("pwm2",), [gpu_pct] * 8)
+                aplicar_puntos_separados(carpeta_curva, [cpu_pct] * 8, [gpu_pct] * 8)
         elif modo_fan == "curva" and "curva" in estado:
             puntos = estado["curva"]
             if len(puntos) == 8:
                 aplicar_puntos(carpeta_curva, ("pwm1", "pwm2"), puntos)
 
-
-    if "rgb_modo" in estado or "rgb" in estado:
+    if soporta_rgb() and ("rgb_modo" in estado or "rgb" in estado):
         modo_rgb = estado.get("rgb_modo", "fijo")
         rgb_vals = estado.get("rgb", [0, 210, 255])
         brillo_rgb = estado.get("rgb_brillo", 80)
         activo_rgb = estado.get("rgb_activo", True)
         vel_rgb = estado.get("rgb_vel", 2)
+        rc, gc, bc = calcular_color_dinamico(modo_rgb, *rgb_vals)
         m_hw, v_hw = resolver_modo_vel(modo_rgb, vel_rgb)
         escribir_led_rgb(rc, gc, bc, brillo_rgb if activo_rgb else 0, modo_hw=m_hw if activo_rgb else 0, vel=v_hw)
-
 
 
 if __name__ == "__main__":
@@ -584,8 +614,7 @@ if __name__ == "__main__":
             est["perfiles_modo"][origen] = dict(maestro)
             est["perfiles_modo"][destino] = dict(maestro)
             est.update(maestro)
-        with open(CONFIG_SISTEMA, "w") as f:
-            json.dump(est, f, indent=2)
+        escribir_json_atomico(CONFIG_SISTEMA, est)
         if activo:
             restaurar_boot()
         sys.exit(0)
@@ -597,8 +626,7 @@ if __name__ == "__main__":
             p = est["perfiles_modo"].get(objetivo, {})
             if p:
                 est.update(p)
-                with open(CONFIG_SISTEMA, "w") as f:
-                    json.dump(est, f, indent=2)
+                escribir_json_atomico(CONFIG_SISTEMA, est)
         restaurar_boot()
         sys.exit(0)
     elif comando == "perfil" and args:
@@ -624,31 +652,30 @@ if __name__ == "__main__":
         ajustar_rgb(args[0], args[1], args[2], args[3], args[4], activo_arg, vel_arg)
         sys.exit(0)
     elif comando == "rgb_live" and len(args) >= 5:
-        m_rgb, r_s, g_s, b_s, br_s = args[:5]
-        vel_live = int(args[5]) if len(args) >= 6 else 2
-        rc, gc, bc = calcular_color_dinamico(m_rgb, int(r_s), int(g_s), int(b_s))
-        m_hw, v_hw = resolver_modo_vel(m_rgb, vel_live)
-        escribir_led_rgb(rc, gc, bc, int(br_s), guardar_mcu=False, modo_hw=m_hw, vel=v_hw)
+        if soporta_rgb():
+            m_rgb, r_s, g_s, b_s, br_s = args[:5]
+            vel_live = int(args[5]) if len(args) >= 6 else 2
+            rc, gc, bc = calcular_color_dinamico(m_rgb, int(r_s), int(g_s), int(b_s))
+            m_hw, v_hw = resolver_modo_vel(m_rgb, vel_live)
+            escribir_led_rgb(rc, gc, bc, int(br_s), guardar_mcu=False, modo_hw=m_hw, vel=v_hw)
         sys.exit(0)
     elif comando == "rgb_tick":
-        est = cargar_estado_sistema()
-        st = est if est.get("sync_modos", True) else est["perfiles_modo"].get(MODO_ACTUAL, est)
-        m = st.get("rgb_modo", "fijo")
-        br = int(st.get("rgb_brillo", 80))
-        if m in ("bateria", "temp", "hora") and br > 0:
-            rgb_base = st.get("rgb", [0, 210, 255])
-            rc, gc, bc = calcular_color_dinamico(m, int(rgb_base[0]), int(rgb_base[1]), int(rgb_base[2]))
-            m_hw, v_hw = resolver_modo_vel(m, st.get("rgb_vel", 2))
-            cache_file = CACHE_TICK_FILE
-            firma = f"{rc},{gc},{bc},{br},{m_hw}"
-            prev = open(cache_file).read().strip() if os.path.exists(cache_file) else ""
-            if firma != prev:
-                escribir_led_rgb(rc, gc, bc, br, guardar_mcu=False, modo_hw=m_hw, vel=v_hw)
-                with open(cache_file, "w") as cf:
-                    cf.write(firma)
-
-
-
+        if soporta_rgb():
+            est = cargar_estado_sistema()
+            st = est if est.get("sync_modos", True) else est["perfiles_modo"].get(MODO_ACTUAL, est)
+            m = st.get("rgb_modo", "fijo")
+            br = int(st.get("rgb_brillo", 80))
+            if m in ("bateria", "temp", "hora") and br > 0:
+                rgb_base = st.get("rgb", [0, 210, 255])
+                rc, gc, bc = calcular_color_dinamico(m, int(rgb_base[0]), int(rgb_base[1]), int(rgb_base[2]))
+                m_hw, v_hw = resolver_modo_vel(m, st.get("rgb_vel", 2))
+                cache_file = CACHE_TICK_FILE
+                firma = f"{rc},{gc},{bc},{br},{m_hw}"
+                prev = open(cache_file).read().strip() if os.path.exists(cache_file) else ""
+                if firma != prev:
+                    escribir_led_rgb(rc, gc, bc, br, guardar_mcu=False, modo_hw=m_hw, vel=v_hw)
+                    with open(cache_file, "w") as cf:
+                        cf.write(firma)
         sys.exit(0)
     elif comando == "guardar_curva" and args:
         puntos = [int(x) for x in args.pop(0).split(",")]
@@ -686,12 +713,9 @@ if __name__ == "__main__":
             st = est_actual if est_actual.get("sync_modos", True) else est_actual["perfiles_modo"].get(MODO_ACTUAL, est_actual)
             c_pct = pct if comando == "cpu_fan" else int(st.get("cpu_pct", 50))
             g_pct = pct if comando == "gpu_fan" else int(st.get("gpu_pct", 50))
-            aplicar_puntos(carpeta_curva, ("pwm1",), [c_pct] * 8)
-            aplicar_puntos(carpeta_curva, ("pwm2",), [g_pct] * 8)
-
+            aplicar_puntos_separados(carpeta_curva, [c_pct] * 8, [g_pct] * 8)
 
     elif comando == "curva" and args:
         puntos = list(int(x) for x in args.pop(0).split(","))
         if len(puntos) == 8:
             aplicar_puntos(carpeta_curva, ("pwm1", "pwm2"), puntos)
-

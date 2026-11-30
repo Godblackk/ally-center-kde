@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 import asyncio
 import json
-import struct
 import os
 import subprocess
+import time
 import urllib.request
 import websockets
-import time
 
+SCRIPT_ALLY = "/etc/ally-native-control/ally_native_control.py"
+SCRIPT_ESTADO = os.path.expanduser("~/.local/share/plasma/plasmoids/org.ally.nativecontrol/contents/scripts/estado.sh")
+CONFIG_SISTEMA = "/etc/ally-native-control.json"
 
-
-SCRIPT_ALLY = "/etc/ally-center/ally_center.py"
-SCRIPT_ESTADO = os.path.expanduser("~/.local/share/plasma/plasmoids/org.ally.center/contents/scripts/estado.sh")
+LOCK_HW = asyncio.Lock()
+ULTIMO_CMD_TS = 0.0
 
 
 def obtener_targets():
@@ -27,11 +28,20 @@ def ejecutar_ally(args, modo="game"):
     subprocess.run(cmd, capture_output=True, text=True)
 
 
+async def ejecutar_ally_async(args, modo="game"):
+    global ULTIMO_CMD_TS
+    ULTIMO_CMD_TS = time.monotonic()
+    async with LOCK_HW:
+        ULTIMO_CMD_TS = time.monotonic()
+        await asyncio.to_thread(ejecutar_ally, args, modo)
+        ULTIMO_CMD_TS = time.monotonic()
+
+
 def leer_estado_str():
     res_sh = subprocess.run(["/bin/sh", SCRIPT_ESTADO], capture_output=True, text=True)
     datos = json.loads(res_sh.stdout.strip() or "{}")
     try:
-        with open("/etc/ally-center.json", "r") as f:
+        with open(CONFIG_SISTEMA, "r") as f:
             cfg = json.load(f)
             fuente = cfg if cfg.get("sync_modos", True) else cfg.get("perfiles_modo", {}).get("game", cfg)
             datos["sync_modos"] = cfg.get("sync_modos", True)
@@ -41,6 +51,7 @@ def leer_estado_str():
     except Exception:
         pass
     return json.dumps(datos)
+
 
 def cargar_bloque_i18n():
     """Lee ui/i18n.js una única vez al arrancar y devuelve el bloque JS STRINGS y el idioma del sistema."""
@@ -58,8 +69,8 @@ def cargar_bloque_i18n():
     lang = locale_sys.lower()[:2]
     return lang, bloque_strings
 
-LANG_UI, JS_STRINGS_I18N = cargar_bloque_i18n()
 
+LANG_UI, JS_STRINGS_I18N = cargar_bloque_i18n()
 
 
 JS_INJECT = """
@@ -74,7 +85,8 @@ JS_INJECT = """
     const TEMPS = Array.of(30, 40, 50, 60, 70, 80, 90, 100);
     const CURVA_DEF = Array.of(15, 25, 40, 55, 70, 85, 95, 100);
     let estado = {
-        modelo: "Center ROG Ally X",
+        modelo: "Ally X Native Control",
+        soporta_rgb: true,
         sync_modos: true,
         perfil: 2,
         tdp_manual: false,
@@ -287,15 +299,15 @@ JS_INJECT = """
 
             <div style="display: flex; align-items: center; gap: 4px; margin-bottom: 11px;">
                 <span class="ally-bumper-hint">LB</span>
-                <button class="ally-subtab" data-tab="tdp" style="display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid #66c0f4; background: #2a475e; color: #fff; white-space: nowrap;">
+                <button class="ally-subtab" data-tab="tdp" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid #66c0f4; background: #2a475e; color: #fff; white-space: nowrap;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/><path d="M7.5 16.5a6.5 6.5 0 1 1 9 0"/></svg>
                     <span>${t("tab_tdp")}</span>
                 </button>
-                <button class="ally-subtab" data-tab="fan" style="display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent; background: #1b2838; color: #8b929a; white-space: nowrap;">
+                <button class="ally-subtab" data-tab="fan" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent; background: #1b2838; color: #8b929a; white-space: nowrap;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zm0-8.2c2.5 0 4.2 1.8 3.6 4.1-.4 1.5-1.5 2.4-2.5 3 .9.2 1.8.8 2.2 1.7 1.3-.8 2.9-1.1 4.4-.2 2.1 1.2 2.4 3.6.7 5.2-1.1 1-2.6 1.1-3.8.5-.3.9-.9 1.6-1.8 2 .3 1.5-.1 3.1-1.6 3.9-2.1 1.1-4.5.1-5.1-2.1-.4-1.4.1-2.8 1-3.7-.7-.6-1.1-1.5-1.1-2.5-1.5.2-3.1-.4-3.7-2-.9-2.2.4-4.5 2.7-4.8 1.4-.2 2.7.5 3.4 1.5.6-.7 1.5-1.1 2.5-1.1-.1-1.5.6-3.1 2.2-3.6.4-.1.8-.2 1.3-.2z"/></svg>
                     <span>${t("tab_fans")}</span>
                 </button>
-                <button class="ally-subtab" data-tab="rgb" style="display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent; background: #1b2838; color: #8b929a; white-space: nowrap;">
+                <button id="ally-tab-rgb" class="ally-subtab" data-tab="rgb" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent; background: #1b2838; color: #8b929a; white-space: nowrap;">
                     <svg width="14" height="14" viewBox="0 0 24 24"><defs><linearGradient id="allyRgbGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff3b30"/><stop offset="35%" stop-color="#ffcc00"/><stop offset="68%" stop-color="#34c759"/><stop offset="100%" stop-color="#007aff"/></linearGradient></defs><circle cx="12" cy="12" r="9" fill="url(#allyRgbGrad)"/><circle cx="12" cy="12" r="3.2" fill="#1b2838"/></svg>
                     <span>${t("tab_rgb")}</span>
                 </button>
@@ -507,19 +519,23 @@ JS_INJECT = """
             </div>
         `;
 
+        const activarPestana = (tab) => {
+            if (tab === "rgb" && estado.soporta_rgb === false) tab = "tdp";
+            tabActiva = tab;
+            box.querySelectorAll(".ally-subtab").forEach(b => {
+                const activo = b.dataset.tab === tabActiva;
+                b.style.background = activo ? "#2a475e" : "#1b2838";
+                b.style.color = activo ? "#fff" : "#8b929a";
+                b.style.borderColor = activo ? "#66c0f4" : "transparent";
+            });
+            box.querySelector("#ally-pane-tdp").style.display = tabActiva === "tdp" ? "block" : "none";
+            box.querySelector("#ally-pane-fan").style.display = tabActiva === "fan" ? "block" : "none";
+            box.querySelector("#ally-pane-rgb").style.display = (tabActiva === "rgb" && estado.soporta_rgb !== false) ? "block" : "none";
+        };
+        box.__activarPestana = activarPestana;
+
         box.querySelectorAll(".ally-subtab").forEach(btn => {
-            btn.onclick = () => {
-                tabActiva = btn.dataset.tab;
-                box.querySelectorAll(".ally-subtab").forEach(b => {
-                    const activo = b.dataset.tab === tabActiva;
-                    b.style.background = activo ? "#2a475e" : "#1b2838";
-                    b.style.color = activo ? "#fff" : "#8b929a";
-                    b.style.borderColor = activo ? "#66c0f4" : "transparent";
-                });
-                box.querySelector("#ally-pane-tdp").style.display = tabActiva === "tdp" ? "block" : "none";
-                box.querySelector("#ally-pane-fan").style.display = tabActiva === "fan" ? "block" : "none";
-                box.querySelector("#ally-pane-rgb").style.display = tabActiva === "rgb" ? "block" : "none";
-            };
+            btn.onclick = () => activarPestana(btn.dataset.tab);
         });
 
         const rowPerfil = box.querySelector("#ally-row-perfil");
@@ -557,19 +573,30 @@ JS_INJECT = """
         };
 
         const tdpSlider = box.querySelector("#ally-tdp-slider");
-        const setTdp = (w) => {
+        let timerTdp = null;
+        tdpSlider.oninput = () => {
+            __allyPintarRellenoSlider(tdpSlider);
+            window.__allyUltimaEdicion = Date.now();
             const maxW = estado.ac_conectado ? 30 : 25;
-            w = Math.max(7, Math.min(maxW, w));
+            const w = Math.max(7, Math.min(maxW, parseInt(tdpSlider.value)));
             estado.tdp = w;
             if (w < 25) estado.tdp_boost = false;
             actualizarUI();
-            enviarComando({ cmd: "tdp", val: w, boost_pico: estado.tdp_boost ? 1 : 0 });
+            clearTimeout(timerTdp);
+            timerTdp = setTimeout(() => {
+                enviarComando({ cmd: "tdp", val: w, boost_pico: estado.tdp_boost ? 1 : 0 });
+            }, 180);
         };
-        tdpSlider.oninput = () => { __allyPintarRellenoSlider(tdpSlider); setTdp(parseInt(tdpSlider.value)); };
         box.querySelectorAll(".ally-preset-btn").forEach(btn => {
             btn.onclick = () => {
+                clearTimeout(timerTdp);
                 if (!estado.tdp_manual) estado.tdp_manual = true;
-                setTdp(parseInt(btn.dataset.w));
+                const maxW = estado.ac_conectado ? 30 : 25;
+                const w = Math.max(7, Math.min(maxW, parseInt(btn.dataset.w)));
+                estado.tdp = w;
+                if (w < 25) estado.tdp_boost = false;
+                actualizarUI();
+                enviarComando({ cmd: "tdp", val: w, boost_pico: estado.tdp_boost ? 1 : 0 });
             };
         });
         box.querySelector("#ally-row-tdp-boost").onclick = () => {
@@ -686,7 +713,6 @@ JS_INJECT = """
             btnModoCurva.textContent = curvaTodosJuntos ? t("all_together") : t("cascade");
             btnModoCurva.style.background = "#2a475e";
             btnModoCurva.style.color = "#fff";
-
         };
         box.querySelector("#ally-btn-curva-reset").onclick = () => {
             estado.curva = CURVA_DEF.slice();
@@ -732,6 +758,7 @@ JS_INJECT = """
 
         // Controles RGB (Switch Encendido/Apagado + Selector de Modo + Colores + Brillo 5-100%)
         const aplicarRgb = () => {
+            if (estado.soporta_rgb === false) return;
             actualizarUI();
             enviarComando({
                 cmd: "rgb",
@@ -823,16 +850,22 @@ JS_INJECT = """
             }
         });
 
-
-
         return box;
-
     }
+
     function actualizarUI() {
         const sec = document.getElementById("ally-center-qam-section");
         if (!sec) return;
 
-        sec.querySelector("#ally-tel-modelo").textContent = `⚡ ${estado.modelo || "Center ROG Ally X"}`;
+        // Ocultar pestaña y panel RGB en modelos sin iluminación RGB (ej. ROG Xbox Ally)
+        const tieneRgb = estado.soporta_rgb !== false;
+        const tabRgbBtn = sec.querySelector("#ally-tab-rgb");
+        if (tabRgbBtn) tabRgbBtn.style.display = tieneRgb ? "flex" : "none";
+        if (!tieneRgb && tabActiva === "rgb" && sec.__activarPestana) {
+            sec.__activarPestana("tdp");
+        }
+
+        sec.querySelector("#ally-tel-modelo").textContent = `⚡ ${estado.modelo || "Ally X Native Control"}`;
         const btnSync = sec.querySelector("#ally-btn-sync-modos");
         if (btnSync) {
             const sOn = estado.sync_modos !== false;
@@ -865,33 +898,33 @@ JS_INJECT = """
         const tiempoEl = sec.querySelector("#ally-tel-bat-tiempo");
         const wBat = parseFloat(estado.bat_watts || "0");
 
-    if (estado.ac_conectado && wBat < 0.5) {
-         batLbl.textContent = `🔋 ${t("battery")}:`;
-         batWattsEl.textContent = estado.bateria_80 ? t("limit_80") : t("full");
-         batWattsEl.style.color = "#58d68d";
-         tiempoLbl.textContent = `${t("status")}:`;
-         tiempoEl.textContent = t("idle");
-         tiempoEl.style.color = "#58d68d";
-     } else if (estado.ac_conectado) {
-         batLbl.textContent = `⚡ ${t("charging")}:`;
-         batWattsEl.textContent = `+${estado.bat_watts} W`;
-         batWattsEl.style.color = "#66c0f4";
-         tiempoLbl.textContent = `${t("status")}:`;
-         tiempoEl.textContent = t("in_charge");
-         tiempoEl.style.color = "#66c0f4";
-     } else {
-         batLbl.textContent = `🔋 ${t("consumption")}:`;
-         batWattsEl.textContent = `${estado.bat_watts ?? "0.0"} W`;
-         batWattsEl.style.color = "#dcdedf";
-         tiempoLbl.textContent = `${t("remaining")}:`;
-         tiempoEl.textContent = estado.bat_tiempo || "--";
-         tiempoEl.style.color = "#66c0f4";
-     }
-     const pMax = estado.ac_conectado ? "30W" : "25W";
-     const nombres = { 0: `${t("quiet")} (13W)`, 1: `${t("balanced")} (17W)`, 2: `${t("performance")} (${pMax})` };
-     sec.querySelector("#ally-perfil-badge").textContent = (nombres[estado.perfil] ?? `${t("performance")} (${pMax})`) + " ▾";
-     const optRend = sec.querySelector('.ally-perfil-opt[data-val="2"]');
-     if (optRend) optRend.textContent = `${t("performance")} (${pMax})`;
+        if (estado.ac_conectado && wBat < 0.5) {
+            batLbl.textContent = `🔋 ${t("battery")}:`;
+            batWattsEl.textContent = estado.bateria_80 ? t("limit_80") : t("full");
+            batWattsEl.style.color = "#58d68d";
+            tiempoLbl.textContent = `${t("status")}:`;
+            tiempoEl.textContent = t("idle");
+            tiempoEl.style.color = "#58d68d";
+        } else if (estado.ac_conectado) {
+            batLbl.textContent = `⚡ ${t("charging")}:`;
+            batWattsEl.textContent = `+${estado.bat_watts} W`;
+            batWattsEl.style.color = "#66c0f4";
+            tiempoLbl.textContent = `${t("status")}:`;
+            tiempoEl.textContent = t("in_charge");
+            tiempoEl.style.color = "#66c0f4";
+        } else {
+            batLbl.textContent = `🔋 ${t("consumption")}:`;
+            batWattsEl.textContent = `${estado.bat_watts ?? "0.0"} W`;
+            batWattsEl.style.color = "#dcdedf";
+            tiempoLbl.textContent = `${t("remaining")}:`;
+            tiempoEl.textContent = estado.bat_tiempo || "--";
+            tiempoEl.style.color = "#66c0f4";
+        }
+        const pMax = estado.ac_conectado ? "30W" : "25W";
+        const nombres = { 0: `${t("quiet")} (13W)`, 1: `${t("balanced")} (17W)`, 2: `${t("performance")} (${pMax})` };
+        sec.querySelector("#ally-perfil-badge").textContent = (nombres[estado.perfil] ?? `${t("performance")} (${pMax})`) + " ▾";
+        const optRend = sec.querySelector('.ally-perfil-opt[data-val="2"]');
+        if (optRend) optRend.textContent = `${t("performance")} (${pMax})`;
         const manualOn = Boolean(estado.tdp_manual);
         const mBadge = sec.querySelector("#ally-manual-badge");
         mBadge.textContent = manualOn ? "ON" : "OFF";
@@ -945,7 +978,6 @@ JS_INJECT = """
         const lblBat = sec.querySelector("#ally-lbl-bateria");
         if (lblBat) lblBat.style.color = estado.bateria_80 ? "#dcdedf" : "#8b929a";
 
-
         const modoFan = estado.modo_fan || "auto";
         const nombresFan = { auto: t("fan_auto_bios"), manual: t("fan_manual_profiles"), curva: t("fan_custom_curve") };
         sec.querySelector("#ally-fan-modo-badge").textContent = (nombresFan[modoFan] || t("fan_auto_bios")) + " ▾";
@@ -983,6 +1015,8 @@ JS_INJECT = """
                 if (vals.item(i)) vals.item(i).textContent = `${estado.curva.at(i)}%`;
             });
         }
+
+        if (!tieneRgb) return;
 
         const rgbOn = (estado.rgb_brillo ?? 80) > 0;
         if (rgbOn) estado.rgb_brillo_previo = estado.rgb_brillo;
@@ -1060,13 +1094,11 @@ JS_INJECT = """
         sec.querySelector("#ally-rgb-colores-box").style.display = usaColor ? "block" : "none";
         const rgbStr = Array.isArray(estado.rgb) ? estado.rgb.join(",") : "";
         sec.querySelectorAll(".ally-rgb-swatch").forEach(btn => {
-             const act = (btn.dataset.rgb || "") === rgbStr;
-             btn.dataset.activo = act ? "1" : "0";
-             btn.style.transform = act ? "scale(1.08)" : "scale(1)";
+            const act = (btn.dataset.rgb || "") === rgbStr;
+            btn.dataset.activo = act ? "1" : "0";
+            btn.style.transform = act ? "scale(1.08)" : "scale(1)";
         });
         sec.querySelector("#ally-rgb-brillo-box").style.display = ["ciclo", "arcoiris"].includes(modoRgb) ? "none" : "block";
-
-
 
         const brilloVis = rgbOn ? Math.max(5, estado.rgb_brillo) : Math.max(5, estado.rgb_brillo_previo || 80);
         const brSl = sec.querySelector("#ally-rgb-brillo");
@@ -1085,10 +1117,7 @@ JS_INJECT = """
         velSl.style.background = `linear-gradient(to right, #66c0f4 ${pctVel}%, #3b5b78 ${pctVel}%)`;
         velSl.style.setProperty("--vel-pct", `${pctVel}%`);
         sec.querySelector("#ally-rgb-vel-val").textContent = velAct === 1 ? t("slow") : (velAct === 3 ? t("fast") : t("medium"));
-
-
     }
-
 
     function __allyPintarRellenoSlider(sl) {
         if (!sl) return;
@@ -1098,10 +1127,6 @@ JS_INJECT = """
         const pct = max > min ? ((val - min) * 100) / (max - min) : 0;
         sl.style.background = `linear-gradient(to right, #66c0f4 0%, #66c0f4 ${pct}%, #2a475e ${pct}%, #2a475e 100%)`;
     }
-
-
-
-
 
     // --- MOTOR DE NAVEGACION CON MANDO (ESTILO STEAM NATIVO) ---
     let __allyNavActivo = false;
@@ -1138,7 +1163,8 @@ JS_INJECT = """
         }
         return null;
     }
-        function __allyObtenerItemsNivel(subcard) {
+
+    function __allyObtenerItemsNivel(subcard) {
         const sec = document.getElementById("ally-center-qam-section");
         const cont = __allyObtenerPaneActivo();
         if (!sec || !cont) return [];
@@ -1199,6 +1225,7 @@ JS_INJECT = """
         }
         return null;
     }
+
     window.__allyManejarMando = function(accion) {
         const now = Date.now();
         if (accion === __allyLastAcc && (now - __allyLastTs) < 45) return;
@@ -1234,7 +1261,7 @@ JS_INJECT = """
 
         if (accion === "LB" || accion === "RB") {
             const tabs = Array.from(sec.querySelectorAll(".ally-subtab")).filter(__allyEsEditable);
-            if (tabs.length >= 3) {
+            if (tabs.length >= 2) {
                 let i = tabs.findIndex(b => b.dataset.tab === tabActiva);
                 if (i < 0) i = 0;
                 i = (accion === "RB") ? (i + 1) % tabs.length : (i + tabs.length - 1) % tabs.length;
@@ -1292,10 +1319,10 @@ JS_INJECT = """
                         const bg = (el.style.backgroundColor || el.style.background || "").toLowerCase();
                         const bd = (el.style.borderColor || el.style.border || "").toLowerCase();
                         return bg.includes("102, 192, 244") || bg.includes("#66c0f4") || bg.includes("42, 71, 94") || bg.includes("#2a475e")
-                         || bd.includes("102, 192, 244") || bd.includes("#66c0f4");
-                 });
-                 __allyEnfocarElemento(activo || h.at(0));
-            }
+                            || bd.includes("102, 192, 244") || bd.includes("#66c0f4");
+                    });
+                    __allyEnfocarElemento(activo || h.at(0));
+                }
                 return;
             }
             if (act && act.tagName !== "INPUT") {
@@ -1361,8 +1388,6 @@ JS_INJECT = """
                         __allyLimpiarFoco();
                         sec.classList.remove("ally-gp-active");
                     }
-                    // No hacemos preventDefault ni stopImmediatePropagation:
-                    // Steam recibe 27 o 28 y cierra el QAM o abre el menu Steam al instante.
                     return;
                 }
 
@@ -1378,7 +1403,6 @@ JS_INJECT = """
             }
         }, true);
     }
-
 
     if (!window.__allyVisibilityHooked) {
         window.__allyVisibilityHooked = true;
@@ -1398,7 +1422,6 @@ JS_INJECT = """
             }
         });
     }
-
 
     if (!window.__allySteamInputHooked && typeof SteamClient !== "undefined" && SteamClient.Input && SteamClient.Input.RegisterForControllerInputMessages) {
         window.__allySteamInputHooked = true;
@@ -1427,14 +1450,6 @@ JS_INJECT = """
         });
     }
 
-
-
-
-
-
-
-
-
     window.__allyActualizarEstado = (jsonStr) => {
         try {
             const nuevo = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
@@ -1445,6 +1460,8 @@ JS_INJECT = """
                 estado.cpu_rpm = nuevo.cpu_rpm;
                 estado.gpu_rpm = nuevo.gpu_rpm;
                 estado.ac_conectado = nuevo.ac_conectado;
+                if (nuevo.soporta_rgb !== undefined) estado.soporta_rgb = nuevo.soporta_rgb;
+                if (nuevo.modelo) estado.modelo = nuevo.modelo;
             } else {
                 Object.assign(estado, nuevo);
             }
@@ -1454,12 +1471,13 @@ JS_INJECT = """
 
     if (window.__allyTelTimer) clearInterval(window.__allyTelTimer);
     window.__allyTelTimer = setInterval(() => {
-        if (document.getElementById("ally-center-qam-section")) {
+        if (!document.hidden && document.getElementById("ally-center-qam-section")) {
             enviarComando({ cmd: "estado" });
         }
     }, 2000);
 
     function intentarMontarEnConfigRapida() {
+        if (document.hidden) return;
         const wifiEl = Array.from(document.querySelectorAll("div, span, label")).find(el => {
             const txt = (el.textContent || "").trim();
             return ["Wi-Fi", "WLAN", "Modo avión", "Airplane Mode", "Modo Avião", "Mode avion", "Flugmodus", "機内モード", "飞行模式", "无线局域网"].includes(txt);
@@ -1485,7 +1503,6 @@ JS_INJECT = """
                 sec.remove();
                 sec = null;
             } else {
-                // Si Steam re-renderizó controles debajo de nuestro panel, lo devuelve al final
                 if (sec.parentElement !== destino || destino.lastElementChild !== sec) {
                     destino.appendChild(sec);
                 }
@@ -1498,11 +1515,15 @@ JS_INJECT = """
         enviarComando({ cmd: "estado" });
     }
 
-
     if (window.__allyMountTimer) clearInterval(window.__allyMountTimer);
     window.__allyMountTimer = setInterval(intentarMontarEnConfigRapida, 400);
 
-    window.__allyObs = new MutationObserver(intentarMontarEnConfigRapida);
+    let __allyObsTimer = null;
+    window.__allyObs = new MutationObserver(() => {
+        if (document.hidden) return;
+        clearTimeout(__allyObsTimer);
+        __allyObsTimer = setTimeout(intentarMontarEnConfigRapida, 150);
+    });
     window.__allyObs.observe(document.documentElement, { childList: true, subtree: true });
     intentarMontarEnConfigRapida();
 })();""".replace("__JS_STRINGS_I18N__", JS_STRINGS_I18N).replace("__LANG_UI__", LANG_UI)
@@ -1524,7 +1545,7 @@ async def manejar_target(ws_url):
                     cmd = payload.get("cmd")
 
                     if cmd == "estado":
-                        st = leer_estado_str()
+                        st = await asyncio.to_thread(leer_estado_str)
                         if st:
                             await ws.send(json.dumps({
                                 "id": 10,
@@ -1532,36 +1553,35 @@ async def manejar_target(ws_url):
                                 "params": {"expression": f"window.__allyActualizarEstado && window.__allyActualizarEstado({json.dumps(st)})"}
                             }))
                     elif cmd == "perfil":
-                        ejecutar_ally(list(("perfil", str(payload.get("val", 1)))))
+                        await ejecutar_ally_async(["perfil", str(payload.get("val", 1))])
                     elif cmd == "tdp":
-                        ejecutar_ally(list(("tdp", str(payload.get("val", 17)), str(payload.get("boost_pico", 0)))))
+                        await ejecutar_ally_async(["tdp", str(payload.get("val", 17)), str(payload.get("boost_pico", 0))])
                     elif cmd == "cpu_boost":
-                        ejecutar_ally(list(("boost", str(payload.get("val", 0)))))
+                        await ejecutar_ally_async(["boost", str(payload.get("val", 0))])
                     elif cmd == "bateria":
-                        ejecutar_ally(list(("bateria", str(payload.get("val", 1)))))
+                        await ejecutar_ally_async(["bateria", str(payload.get("val", 1))])
                     elif cmd == "guardar_curva":
                         pts_csv = ",".join(str(int(x)) for x in payload.get("val", ()))
-                        ejecutar_ally(list(("guardar_curva", pts_csv)))
+                        await ejecutar_ally_async(["guardar_curva", pts_csv])
                     elif cmd == "fan_auto":
-                        ejecutar_ally(list(("auto",)))
+                        await ejecutar_ally_async(["auto"])
                     elif cmd == "fan_ambos":
-                        ejecutar_ally(list(("ambos", str(int(payload.get("val", 50))), "guardar")))
+                        await ejecutar_ally_async(["ambos", str(int(payload.get("val", 50))), "guardar"])
                     elif cmd == "fan_sep":
-                        ejecutar_ally(list(("cpu_fan", str(int(payload.get("cpu", 50))))))
-                        ejecutar_ally(list(("gpu_fan", str(int(payload.get("gpu", 50))))))
+                        await ejecutar_ally_async(["cpu_fan", str(int(payload.get("cpu", 50)))])
+                        await ejecutar_ally_async(["gpu_fan", str(int(payload.get("gpu", 50)))])
                     elif cmd == "rgb":
                         modo = str(payload.get("modo", "fijo"))
                         rgb_val = payload.get("rgb") or (0, 210, 255)
                         r, g, b = [str(int(c)) for c in rgb_val]
                         br = str(int(payload.get("brillo", 80)))
                         vel = str(int(payload.get("vel", 2)))
-                        ejecutar_ally(list(("rgb", modo, r, g, b, br, "1", vel)))
+                        await ejecutar_ally_async(["rgb", modo, r, g, b, br, "1", vel])
                     elif cmd == "sync_modos":
-                        ejecutar_ally(["sync_modos", str(payload.get("val", "1"))], modo="game")
+                        await ejecutar_ally_async(["sync_modos", str(payload.get("val", "1"))], modo="game")
 
     except Exception:
         pass
-
 
 
 async def vigilar_perfil_activo(modo):
@@ -1573,9 +1593,12 @@ async def vigilar_perfil_activo(modo):
     while True:
         await asyncio.sleep(1.5)
         try:
-            if not os.path.exists("/etc/ally-center.json"):
+            if time.monotonic() - ULTIMO_CMD_TS < 3.0 or LOCK_HW.locked():
                 continue
-            with open("/etc/ally-center.json", "r") as f:
+
+            if not os.path.exists(CONFIG_SISTEMA):
+                continue
+            with open(CONFIG_SISTEMA, "r") as f:
                 est = json.load(f)
 
             # Lee la configuración correspondiente (Sync ON vs Por Modo)
@@ -1602,8 +1625,8 @@ async def vigilar_perfil_activo(modo):
                 if perfil_kernel != perfil_esperado:
                     necesita_restaurar = True
 
-            if necesita_restaurar:
-                await asyncio.to_thread(ejecutar_ally, ["aplicar_modo", modo], modo)
+            if necesita_restaurar and (time.monotonic() - ULTIMO_CMD_TS >= 3.0) and not LOCK_HW.locked():
+                await ejecutar_ally_async(["aplicar_modo", modo], modo)
 
         except asyncio.CancelledError:
             break
@@ -1648,15 +1671,13 @@ def leer_sensores_rgb(st_rgb):
     return None
 
 
-
 async def bucle_principal():
     tareas_activas = {}
     entorno_anterior = None
     gamescope_anterior = None
     tarea_vigilante = None
-    ultimo_estado_rgb = None  # Guarda (modo, valor_disparado, brillo)
+    ultimo_estado_rgb = None
     tiempo_cambio_entorno = 0.0
-
 
     while True:
         try:
@@ -1686,7 +1707,6 @@ async def bucle_principal():
 
             entorno_actual = "game" if (urls_actuales or gamescope_actual) else "desktop"
 
-
             # Se dispara si cambió el entorno O si acaba de cerrarse la sesión de gamescope
             if entorno_actual != entorno_anterior or (gamescope_anterior is True and not gamescope_actual):
                 entorno_anterior = entorno_actual
@@ -1699,11 +1719,10 @@ async def bucle_principal():
 
                 if entorno_actual == "desktop":
                     await asyncio.sleep(1.0)
-                await asyncio.to_thread(ejecutar_ally, ["aplicar_modo", entorno_actual], entorno_actual)
+                await ejecutar_ally_async(["aplicar_modo", entorno_actual], entorno_actual)
                 tarea_vigilante = asyncio.create_task(vigilar_perfil_activo(entorno_actual))
             else:
                 gamescope_anterior = gamescope_actual
-
 
             for url in list(tareas_activas.keys()):
                 if url not in urls_actuales or tareas_activas.get(url).done():
@@ -1713,8 +1732,8 @@ async def bucle_principal():
             print(f"[ALLY-BRIDGE ERROR] {e}", flush=True)
 
         try:
-            if os.path.exists("/etc/ally-center.json") and (time.monotonic() - tiempo_cambio_entorno) >= 1.2:
-                with open("/etc/ally-center.json", "r") as f:
+            if os.path.exists(CONFIG_SISTEMA) and (time.monotonic() - tiempo_cambio_entorno) >= 1.2:
+                with open(CONFIG_SISTEMA, "r") as f:
                     cfg_full = json.load(f)
                 st_rgb = cfg_full if cfg_full.get("sync_modos", True) else cfg_full.get("perfiles_modo", {}).get(entorno_actual, cfg_full)
                 lectura = leer_sensores_rgb(st_rgb)
@@ -1731,13 +1750,14 @@ async def bucle_principal():
                         debe_disparar = True
                     if debe_disparar:
                         ultimo_estado_rgb = lectura
-                        asyncio.create_task(asyncio.to_thread(ejecutar_ally, ["rgb_tick"], entorno_actual))
+                        asyncio.create_task(ejecutar_ally_async(["rgb_tick"], entorno_actual))
                 else:
                     ultimo_estado_rgb = None
         except Exception:
             pass
 
         await asyncio.sleep(0.35 if entorno_actual == "game" else 0.4)
+
 
 if __name__ == "__main__":
     try:

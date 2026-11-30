@@ -1,12 +1,25 @@
 #!/bin/sh
 
-# 1. Detectar modelo de consola
-modelo="Center ROG Ally X"
+# 1. Detectar modelo de consola y soporte RGB
+modelo="Ally X Native Control"
+soporta_rgb="true"
 if [ -r /sys/devices/virtual/dmi/id/product_name ]; then
     read -r prod < /sys/devices/virtual/dmi/id/product_name
     case "$prod" in
-        *"Ally X"*|*"RC72"*) modelo="Center ROG Ally X" ;;
-        *"Ally"*|*"RC71"*)   modelo="Center ROG Ally" ;;
+        *"Xbox Ally X"*|*"RC73XA"*)
+            modelo="Xbox Ally X Native Control"
+            soporta_rgb="false"
+            ;;
+        *"Xbox Ally"*|*"RC73"*)
+            modelo="Xbox Ally Native Control"
+            soporta_rgb="false"
+            ;;
+        *"Ally X"*|*"RC72"*)
+            modelo="Ally X Native Control"
+            ;;
+        *"Ally"*|*"RC71"*)
+            modelo="Ally Native Control"
+            ;;
     esac
 fi
 
@@ -116,11 +129,10 @@ if [ -r "$bat_path" ]; then
     fi
 fi
 
-# 8. Estado persistente desde /etc/ally-center.json (curva, modo_fan, tdp_boost, rgb)
+# 8. Estado persistente desde /etc/ally-native-control.json (curva, modo_fan, tdp_boost, rgb)
 extra_json=""
-if [ -r /etc/ally-center.json ]; then
-    json_raw=$(tr -d '\n\r ' < /etc/ally-center.json)
-    # Extrae todo el contenido interno quitando la primera '{' y la última '}'
+if [ -r /etc/ally-native-control.json ]; then
+    json_raw=$(tr -d '\n\r ' < /etc/ally-native-control.json)
     inner="${json_raw#\{}"
     inner="${inner%\}}"
     [ -n "$inner" ] && extra_json=", $inner"
@@ -154,11 +166,7 @@ if [ -d /sys/class/power_supply/BAT0 ]; then
     fi
 fi
 
-
-
 # Salida JSON completa (hardware en vivo + configuración guardada)
-printf '{"modelo": "%s", "cpu_rpm": %d, "gpu_rpm": %d, "temp": %d, "watts": "%s", "ac_conectado": %s, "bat_pct": %d, "bat_watts": "%s", "bat_tiempo": "%s"%s%s%s%s%s}\n' \
-    "$modelo" "$cpu_rpm" "$gpu_rpm" "$temp" "$watts" "$ac_conectado" "$bat_pct" "$bat_watts" "$bat_tiempo" \
+printf '{"modelo": "%s", "soporta_rgb": %s, "cpu_rpm": %d, "gpu_rpm": %d, "temp": %d, "watts": "%s", "ac_conectado": %s, "bat_pct": %d, "bat_watts": "%s", "bat_tiempo": "%s"%s%s%s%s%s}\n' \
+    "$modelo" "$soporta_rgb" "$cpu_rpm" "$gpu_rpm" "$temp" "$watts" "$ac_conectado" "$bat_pct" "$bat_watts" "$bat_tiempo" \
     "$extra_json" "$perfil_json" "$tdp_json" "$boost_json" "$bat_json"
-
-

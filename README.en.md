@@ -1,3 +1,5 @@
+### 2. `README.en.md`
+```markdown
 <div align="right">
 
 🌐 **Language / Idioma:** [Español](README.md) | **English**
@@ -6,11 +8,11 @@
 
 <div align="center">
 
-<img src="docs/capturas/logo-ally.png" alt="Center ROG Ally Logo" width="128">
+<img src="docs/capturas/logo-ally.png" alt="Ally Native Control Logo" width="128">
 
-# ⚡ Center ROG Ally / Ally X
+# ⚡ Ally Native Control
 
-**Native power, thermal management, and RGB lighting control center for ASUS ROG Ally and ROG Ally X on Linux.**
+**Native power, thermal management, and RGB lighting control center for ASUS ROG Ally and Ally X on Linux.**
 
 A lightweight, direct alternative to Armoury Crate for **KDE Plasma 6** and **Steam Gaming Mode**, communicating directly with the Linux kernel (`asus-armoury` / `asus_custom_fan_curve`) and HID devices without heavy background daemons.
 
@@ -159,7 +161,7 @@ A lightweight, direct alternative to Armoury Crate for **KDE Plasma 6** and **St
 
 ### Supported Consoles (ASUS ROG Ally Family)
 * **ASUS ROG Ally (Z1 / Z1 Extreme — 2023) & Ally X (2024):** Full compatibility with TDP adjustment (**up to 25W on battery / 30W on AC power**), custom fan control, native RGB lighting, and 80% battery charge limit.
-* **ASUS ROG Xbox Ally / Ally X (2025):** Native support for TDP, power, and fan control via `asus-armoury`. *(Note: **RGB lighting control is limited** on this model and requires prior configuration via **Armoury Crate**).*
+* **ASUS ROG Xbox Ally / Ally X (2025):** Native support for TDP, power, and fan control via `asus-armoury` and `hwmon`. *(Note: **RGB lighting controls are automatically hidden** on this model).*
 
 ### Operating Systems & Desktop Environment
 * **Distributions:** CachyOS (Handheld Edition), Bazzite (KDE), Nobara (KDE / Handheld), Arch Linux, and SteamOS 3.7+.
@@ -168,10 +170,10 @@ A lightweight, direct alternative to Armoury Crate for **KDE Plasma 6** and **St
 
 ### Technical Requirements
 * **Linux Kernel:** Version **6.13 or higher** (required for `asus-armoury` and custom fan curve interfaces).
-* **Dependencies & Permissions:** `python3`, `python-websockets` (automatically configured by the installer if missing), and `sudo` access to enable the system service and run the isolated `root:root` hardware backend in `/etc/ally-center/`.
+* **Dependencies & Permissions:** `python3`, `python-websockets` (automatically configured by the installer if missing), and `sudo` access to enable the system service and run the isolated `root:root` hardware backend in `/etc/ally-native-control/`.
 
 ### ⚠️ Note on Other Control Managers
-Do not run other hardware managers simultaneously (such as Handheld Daemon / HHD, SimpleDeckyTDP, PowerControl, OpenRGB, or aggressive `power-profiles-daemon` / `tuned` profiles), as they will overwrite hardware values at the same time and cause conflicts or unexpected behavior. Disable TDP, fan, and RGB control in those tools before using **Center ROG Ally / Ally X**.
+Do not run other hardware managers simultaneously (such as Handheld Daemon / HHD, SimpleDeckyTDP, PowerControl, OpenRGB, or aggressive `power-profiles-daemon` / `tuned` profiles), as they will overwrite hardware values at the same time and cause conflicts or unexpected behavior. Disable TDP, fan, and RGB control in those tools before using **Ally Native Control**.
 
 ---
 
@@ -180,7 +182,7 @@ Do not run other hardware managers simultaneously (such as Handheld Daemon / HHD
 ### Quick Installation
 1. Clone this repository on your device:
    ```bash
-   git clone https://github.com/Godblackk/ally-center-kde
+   git clone [https://github.com/Godblackk/ally-center-kde](https://github.com/Godblackk/ally-center-kde)
    cd ally-center-kde
    ```
 2. Grant execution permissions and run the installer:

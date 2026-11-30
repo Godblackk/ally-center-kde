@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Ally User"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Control nativo de TDP, energía, ventiladores e iluminación RGB para ROG Ally / Ally X",
+        "Icon": "ally-native-control",
+        "Id": "org.ally.nativecontrol",
+        "Name": "Ally Native Control",
+        "Version": "3.1"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

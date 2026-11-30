@@ -6,13 +6,13 @@
 
 <div align="center">
 
-<img src="docs/capturas/logo-ally.png" alt="Center ROG Ally Logo" width="128">
+<img src="docs/capturas/logo-ally.png" alt="Ally Native Control Logo" width="128">
 
-# ⚡ Center ROG Ally / Ally X
+# ⚡ Ally Native Control
 
-**Centro de control nativo de energía, gestión térmica e iluminación RGB para ASUS ROG Ally y ROG Ally X en Linux.**
+**Centro de control nativo de energía, gestión térmica e iluminación RGB para ASUS ROG Ally y Ally X en Linux.**
 
-Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gaming Mode**, comunicándose directamente con el kernel (`asus-armoury` / `asus_custom_fan_curve`) y dispositivos HID sin demons pesados en segundo plano.
+Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gaming Mode**, comunicándose directamente con el kernel (`asus-armoury` / `asus_custom_fan_curve`) y dispositivos HID sin demonios pesados en segundo plano.
 
 </div>
 
@@ -160,7 +160,7 @@ Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gam
 
 ### Consolas Soportadas (Familia ASUS ROG Ally)
 * **ASUS ROG Ally (Z1 / Z1 Extreme — 2023) y Ally X (2024):** Compatibilidad completa con ajuste de TDP (**hasta 25W en batería / 30W en corriente**), control de ventiladores, iluminación RGB nativa y límite de carga al 80%.
-* **ASUS ROG Xbox Ally / Ally X (2025):** Soporte nativo para control de TDP, energía y ventiladores mediante `asus-armoury`. *(Nota: el control de iluminación **RGB es limitado** en este modelo y requiere configuración previa mediante **Armoury Crate**).*
+* **ASUS ROG Xbox Ally / Ally X (2025):** Soporte nativo para control de TDP, energía y ventiladores mediante `asus-armoury` y `hwmon`. *(Nota: la pestaña y funciones de iluminación **RGB se ocultan automáticamente** en este modelo).*
 
 ### Sistemas Operativos y Entorno de Escritorio
 * **Distribuciones:** CachyOS (Handheld Edition), Bazzite (KDE), Nobara (KDE / Handheld), Arch Linux y SteamOS 3.7+.
@@ -169,11 +169,11 @@ Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gam
 
 ### Requisitos Técnicos
 * **Kernel Linux:** Versión **6.13 o superior** (necesario para `asus-armoury` y el control de ventiladores).
-* **Dependencias y permisos:** `python3`, `python-websockets` (el instalador la configura automáticamente si falta) y acceso `sudo` para habilitar el servicio del sistema y ejecutar el backend de hardware aislado bajo `root:root` en `/etc/ally-center/`.
+* **Dependencias y permisos:** `python3`, `python-websockets` (el instalador la configura automáticamente si falta) y acceso `sudo` para habilitar el servicio del sistema y ejecutar el backend de hardware aislado bajo `root:root` en `/etc/ally-native-control/`.
 
 
 ### ⚠️ Nota sobre Otros Gestores de Control
-No ejecutes de forma simultánea otros gestores de hardware (como Handheld Daemon / HHD, SimpleDeckyTDP, PowerControl, OpenRGB o perfiles agresivos de `power-profiles-daemon` / `tuned`), ya que intentarán sobrescribir los valores del hardware al mismo tiempo y provocarán conflictos o cambios inesperados. Desactiva el control de TDP, ventiladores y RGB en dichas herramientas antes de usar **Center ROG Ally / Ally X**.
+No ejecutes de forma simultánea otros gestores de hardware (como Handheld Daemon / HHD, SimpleDeckyTDP, PowerControl, OpenRGB o perfiles agresivos de `power-profiles-daemon` / `tuned`), ya que intentarán sobrescribir los valores del hardware al mismo tiempo y provocarán conflictos o cambios inesperados. Desactiva el control de TDP, ventiladores y RGB en dichas herramientas antes de usar **Ally Native Control**.
 
 ---
 
@@ -182,7 +182,7 @@ No ejecutes de forma simultánea otros gestores de hardware (como Handheld Daemo
 ### Instalación Rápida
 1. Clona este repositorio en tu equipo:
    ```bash
-   git clone https://github.com/Godblackk/ally-center-kde
+   git clone [https://github.com/Godblackk/ally-center-kde](https://github.com/Godblackk/ally-center-kde)
    cd ally-center-kde
    ```
 2. Otorga permisos de ejecución y lanza el instalador:
