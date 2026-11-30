@@ -182,7 +182,7 @@ No ejecutes de forma simultánea otros gestores de hardware (como Handheld Daemo
 ### Instalación Rápida
 1. Clona este repositorio en tu equipo:
    ```bash
-   git clone [https://github.com/Godblackk/ally-center-kde](https://github.com/Godblackk/ally-center-kde)
+   git clone https://github.com/Godblackk/ally-center-kde
    cd ally-center-kde
    ```
 2. Otorga permisos de ejecución y lanza el instalador:

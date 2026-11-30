@@ -4,7 +4,7 @@
 
 </div>
 
-# 🏗️ Arquitectura Técnica — Ally Native Control
+# 🛠️ Arquitectura Técnica — Ally Native Control
 
 Este documento describe el diseño interno, los protocolos de comunicación con el hardware y el flujo de servicios en segundo plano de **Ally Native Control**.
 

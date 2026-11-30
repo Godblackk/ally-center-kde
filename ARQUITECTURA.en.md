@@ -1,8 +1,3 @@
----
-
-### `ARQUITECTURA.en.md`
-
-```markdown
 <div align="right">
 
 🌐 **Language / Idioma:** [Español](ARQUITECTURA.md) | **English**

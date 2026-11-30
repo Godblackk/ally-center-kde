@@ -1,1 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><defs><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#171222"/><stop offset="100%" stop-color="#090810"/></linearGradient><linearGradient id="rogAura" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff1744"/><stop offset="45%" stop-color="#d500f9"/><stop offset="80%" stop-color="#2979ff"/><stop offset="100%" stop-color="#00e5ff"/></linearGradient><linearGradient id="allySilver" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient></defs><rect x="4" y="4" width="56" height="56" rx="14" fill="url(#bgGrad)" stroke="url(#rogAura)" stroke-width="3"/><rect x="7" y="7" width="50" height="50" rx="11" fill="none" stroke="#d500f9" stroke-opacity="0.18" stroke-width="1"/><polygon points="15.6,47 21.6,17 27.6,17 21.6,47" fill="url(#allySilver)"/><polygon points="26.5,23.2 33.2,23.2 37.7,29.8 31,29.8" fill="url(#allySilver)"/><path d="M28 17 L44 17 L49 22 L47 31 L41 35 L49 47 L41 47 L34 36 L26 36 L27 30 L40 30 L42 23 L27 23 Z" fill="url(#rogAura)"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#171222" />
+      <stop offset="100%" stop-color="#090810" />
+    </linearGradient>
+    <linearGradient id="rogAura" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff1744" />
+      <stop offset="45%" stop-color="#d500f9" />
+      <stop offset="80%" stop-color="#2979ff" />
+      <stop offset="100%" stop-color="#00e5ff" />
+    </linearGradient>
+    <linearGradient id="nativeGrad" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff0a54" />
+      <stop offset="50%" stop-color="#ff0090" />
+      <stop offset="100%" stop-color="#d500f9" />
+    </linearGradient>
+    <linearGradient id="allyLeftGrad" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="20%" stop-color="#e2e8f0" />
+      <stop offset="55%" stop-color="#94a3b8" />
+      <stop offset="85%" stop-color="#475569" />
+      <stop offset="100%" stop-color="#1e293b" />
+    </linearGradient>
+    <linearGradient id="allySilver" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#94a3b8" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#bgGrad)" stroke="url(#rogAura)" stroke-width="3" />
+  <rect x="7" y="7" width="50" height="50" rx="11" fill="none" stroke="#d500f9" stroke-opacity="0.18" stroke-width="1" />
+  <g transform="translate(1.5, 0)">
+    <polygon points="35.5,45 41,19 46.5,19 41,45" fill="url(#nativeGrad)" />
+    <polygon points="12,45 17.5,19 23,19 17.5,45" fill="url(#allyLeftGrad)" />
+    <polygon points="22.1,24.5 28.1,24.5 32.1,30.5 26.1,30.5" fill="url(#allySilver)" />
+    <path d="M 23.5 19 L 36.5 19 L 41 23.5 L 39.2 31 L 34 34.5 L 41 45 L 35 45 L 28.5 35.5 L 21.5 35.5 L 22.5 30.5 L 33.5 30.5 L 35.2 24.2 L 22.5 24.2 Z" fill="url(#rogAura)" />
+  </g>
+</svg>

@@ -182,7 +182,7 @@ Do not run other hardware managers simultaneously (such as Handheld Daemon / HHD
 ### Quick Installation
 1. Clone this repository on your device:
    ```bash
-   git clone [https://github.com/Godblackk/ally-center-kde](https://github.com/Godblackk/ally-center-kde)
+   git clone https://github.com/Godblackk/ally-center-kde
    cd ally-center-kde
    ```
 2. Grant execution permissions and run the installer:
