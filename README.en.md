@@ -21,28 +21,129 @@
 
 ---
 
-## 📸 Screenshots
+### 📸 Screenshots
+
+### 🎮 Gaming Mode (Native QAM Integration)
 
 <div align="center">
-  <table>
-    <tr>
-      <td align="center"><b>Main View (Power & TDP)</b></td>
-      <td align="center"><b>Fan Curves & Battery Health</b></td>
-    </tr>
-    <tr>
-      <td><img src="docs/screenshots/main.png" alt="Main View" width="380"/></td>
-      <td><img src="docs/screenshots/fans.png" alt="Fans and Battery" width="380"/></td>
-    </tr>
-    <tr>
-      <td align="center"><b>Per-Game Profiles & Automation</b></td>
-      <td align="center"><b>Gaming Mode Integration (Steam UI)</b></td>
-    </tr>
-    <tr>
-      <td><img src="docs/screenshots/profiles.png" alt="Per-Game Profiles" width="380"/></td>
-      <td><img src="docs/screenshots/gamemode.png" alt="Gaming Mode" width="380"/></td>
-    </tr>
-  </table>
+<table>
+  <tr>
+    <td align="center"><b>Power & TDP</b></td>
+    <td align="center"><b>Thermal Curve (Cascade)</b></td>
+    <td align="center"><b>RGB Lighting</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-tdp-manual.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perso-cascada.png" width="230"></td>
+    <td><img src="docs/capturas/game-rgb-fijo.png" width="230"></td>
+  </tr>
+</table>
 </div>
+
+<details>
+<summary><b>📂 View more Gaming Mode screenshots (8 additional images)</b></summary>
+<br>
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>Power Profiles</b></td>
+    <td align="center"><b>Fans (Modes)</b></td>
+    <td align="center"><b>BIOS Mode</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-tdp-perfiles.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perfiles.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perfiles-bios.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Linked Fans</b></td>
+    <td align="center"><b>Dual Fans</b></td>
+    <td align="center"><b>Curve (All Together)</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-venti-perfiles-unico.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perfiles-dual.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perso-todo.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>RGB Effects</b></td>
+    <td align="center"><b>Sensor RGB</b></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-rgb-efecto.png" width="230"></td>
+    <td><img src="docs/capturas/game-rgb-sensor.png" width="230"></td>
+    <td></td>
+  </tr>
+</table>
+</div>
+</details>
+
+### 🖥️ Desktop Mode (KDE Plasma 6 Widget)
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>Power & TDP</b></td>
+    <td align="center"><b>Thermal Curve Graph</b></td>
+    <td align="center"><b>RGB Lighting</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-tdp-manual.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-curva.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-fijo.png" width="230"></td>
+  </tr>
+</table>
+</div>
+
+<details>
+<summary><b>📂 View more Desktop Mode screenshots (10 additional images)</b></summary>
+<br>
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>TDP Profiles</b></td>
+    <td align="center"><b>Fans (BIOS)</b></td>
+    <td align="center"><b>Curve (Sliders)</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-tdp-perfiles.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-bios.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-desliz.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Linked Fans</b></td>
+    <td align="center"><b>Dual Fans</b></td>
+    <td align="center"><b>RGB Modes</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-venti-perfil-solo.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-perfil-dual.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-modos.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>RGB Breathing</b></td>
+    <td align="center"><b>RGB Cycle</b></td>
+    <td align="center"><b>RGB Sensor Temp</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-rgb-respi.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-ciclo.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-temp.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>RGB Off</b></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-rgb-off.png" width="230"></td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+</div>
+</details>
 
 ---
 

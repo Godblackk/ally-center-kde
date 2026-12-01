@@ -23,26 +23,127 @@
 
 ## 📸 Capturas de Pantalla
 
+### 🎮 Modo Juego (Integración Nativa en QAM)
+
 <div align="center">
-  <table>
-    <tr>
-      <td align="center"><b>Vista Principal (Energía y TDP)</b></td>
-      <td align="center"><b>Curvas de Ventilación y Batería</b></td>
-    </tr>
-    <tr>
-      <td><img src="docs/screenshots/main.png" alt="Vista Principal" width="380"/></td>
-      <td><img src="docs/screenshots/fans.png" alt="Ventiladores y Batería" width="380"/></td>
-    </tr>
-    <tr>
-      <td align="center"><b>Perfiles por Juego y Automatización</b></td>
-      <td align="center"><b>Integración en Modo Juego (Steam UI)</b></td>
-    </tr>
-    <tr>
-      <td><img src="docs/screenshots/profiles.png" alt="Perfiles por Juego" width="380"/></td>
-      <td><img src="docs/screenshots/gamemode.png" alt="Modo Juego" width="380"/></td>
-    </tr>
-  </table>
+<table>
+  <tr>
+    <td align="center"><b>Energía y TDP</b></td>
+    <td align="center"><b>Curva Térmica (Cascada)</b></td>
+    <td align="center"><b>Iluminación RGB</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-tdp-manual.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perso-cascada.png" width="230"></td>
+    <td><img src="docs/capturas/game-rgb-fijo.png" width="230"></td>
+  </tr>
+</table>
 </div>
+
+<details>
+<summary><b>📂 Ver más capturas de Modo Juego (8 imágenes adicionales)</b></summary>
+<br>
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>Perfiles Energía</b></td>
+    <td align="center"><b>Ventiladores (Modos)</b></td>
+    <td align="center"><b>Modo BIOS</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-tdp-perfiles.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perfiles.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perfiles-bios.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Ventilador Vinculado</b></td>
+    <td align="center"><b>Ventiladores Dual</b></td>
+    <td align="center"><b>Curva (Todos juntos)</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-venti-perfiles-unico.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perfiles-dual.png" width="230"></td>
+    <td><img src="docs/capturas/game-venti-perso-todo.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>RGB Efectos</b></td>
+    <td align="center"><b>RGB Sensores</b></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/game-rgb-efecto.png" width="230"></td>
+    <td><img src="docs/capturas/game-rgb-sensor.png" width="230"></td>
+    <td></td>
+  </tr>
+</table>
+</div>
+</details>
+
+### 🖥️ Modo Escritorio (Widget KDE Plasma 6)
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>Energía y TDP</b></td>
+    <td align="center"><b>Gráfica de Curva Térmica</b></td>
+    <td align="center"><b>Iluminación RGB</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-tdp-manual.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-curva.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-fijo.png" width="230"></td>
+  </tr>
+</table>
+</div>
+
+<details>
+<summary><b>📂 Ver más capturas de Modo Escritorio (10 imágenes adicionales)</b></summary>
+<br>
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>Perfiles TDP</b></td>
+    <td align="center"><b>Ventiladores (BIOS)</b></td>
+    <td align="center"><b>Curva (Deslizadores)</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-tdp-perfiles.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-bios.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-desliz.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Ventilador Vinculado</b></td>
+    <td align="center"><b>Ventiladores Dual</b></td>
+    <td align="center"><b>Modos RGB</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-venti-perfil-solo.png" width="230"></td>
+    <td><img src="docs/capturas/kde-venti-perfil-dual.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-modos.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>RGB Respiración</b></td>
+    <td align="center"><b>RGB Ciclo</b></td>
+    <td align="center"><b>RGB Sensor Temp</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-rgb-respi.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-ciclo.png" width="230"></td>
+    <td><img src="docs/capturas/kde-rgb-temp.png" width="230"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>RGB Apagado</b></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td><img src="docs/capturas/kde-rgb-off.png" width="230"></td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+</div>
+</details>
 
 ---
 
