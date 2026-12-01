@@ -150,22 +150,21 @@
 ## ✨ Key Features
 
 * **⚡ Granular TDP Control (SPL, SPPT, and FPPT):**
-  * **Quick Profiles:** Silent (10W), Performance (15W), and Turbo (25W / 30W plugged in).
+  * **Quick Profiles:** Power-saving (13W), balanced (17W), and performance (25W / 30W plugged in).
   * **Custom Mode (Manual):** Independent tuning of sustained power (**SPL**), short boost (**SPPT**), and peak boost (**FPPT**) in 1W increments (7W to 30W).
   * **CPU Boost:** Instant toggle for *CPU Turbo Boost*.
 * **🎮 Native Gaming Mode Integration (Steam CEF):**
   * Seamlessly injected into the Steam Big Picture / Gaming Mode Quick Access Menu (QAM).
-  * Automatic running game detection via process monitoring, dynamically applying per-game TDP, GPU, and fan profiles on launch and restoring global settings on exit.
+  * Interface control directly via controllers, whether console-specific or external ones.
 * **🌀 Custom Fan Curves:**
-  * Independent control of **Fan 1 (CPU)** and **Fan 2 (GPU)** using 8-point temperature/speed curves (`pwm1_auto_point*`), along with presets (Silent, Balanced, Turbo, and Max).
+  * Independent control of **Fan 1 (CPU)** and **Fan 2 (GPU)** using 8-point temperature/speed curves (`pwm1_auto_point*`), along with presets (Silent, Balanced, Turbo).
 * **🎨 GPU Clock & RGB Lighting Control:**
-  * Manual AMD GPU clock locking (800 MHz – 2700 MHz) or automatic scaling.
-  * Direct joystick RGB LED control (Static, Breathing, Color Cycle, Rainbow, Strobe, and Off) with color picker and brightness levels.
+  * Direct joystick RGB LED control (Static, Breathing, Color Cycle, Rainbow and Off) with color picker and brightness levels.
 * **🔋 Battery Health & Real-Time Telemetry:**
   * Charge limit toggle at **80%** (Battery Care) or **100%** (Full Charge).
   * Live hardware metrics: CPU/GPU temperatures, dual fan RPMs, APU package power draw, and battery status.
-* **🌍 Full Internationalization (EN / ES):**
-  * Bilingual interface with automatic system locale detection or manual switching.
+* **🌍 Automatic Multi-language Support:**
+  * It automatically detects the system language and adapts the desktop interface and Game Mode into **Spanish, English, Portuguese, French, German, Japanese, and Simplified Chinese** (defaulting to **English** for any other language).
 
 ---
 
@@ -176,6 +175,15 @@
 * **Linux Kernel:** `6.10+` recommended (with `asus-armoury` or `asus-nb-wmi` driver support).
 * **System Dependencies:** `python3`, `python-websockets` (automatically handled by the installer), and `zenity`.
 
+---
+
+### Supported Consoles (ASUS ROG Ally Family)
+* **ASUS ROG Ally (Z1 / Z1 Extreme — 2023) & Ally X (2024):** Full compatibility with TDP adjustment (**up to 25W on battery / 30W on AC power**), custom fan control, native RGB lighting, and 80% battery charge limit.
+* **ASUS ROG Xbox Ally / Ally X (2025):** Native support for TDP, power, and fan control via `asus-armoury` and `hwmon`. *(Note: **RGB lighting controls are automatically hidden** on this model).*
+
+### ⚠️ Note on Other Control Managers
+* Do not run other hardware managers simultaneously (such as Handheld Daemon / HHD, SimpleDeckyTDP, PowerControl, OpenRGB, or aggressive `power-profiles-daemon` / `tuned` profiles), as they will overwrite hardware values at the same time and cause conflicts or unexpected behavior. Disable TDP, fan, and RGB control in those tools before using **Ally Native Control**.
+ 
 ---
 
 ## 🚀 Installation & Uninstallation
@@ -204,11 +212,17 @@
 
 ### Uninstallation
 * **Graphical Method:** Download and double-click **[Download uninstaller](https://github.com/Godblackk/ally-native-control/releases/latest/download/uninstall_ally_native_control.desktop)**.
-* **Via Terminal:** From the repository folder, run:
+
+<details>
+<summary><b>💻 Manual Terminal Uninstallation (Optional)</b></summary>
+<br>
+
+* From the repository folder, run:
   ```bash
   chmod +x uninstall.sh
   ./uninstall.sh
   ```
+/details>
 
 ---
 

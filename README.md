@@ -150,22 +150,21 @@
 ## ✨ Características Principales
 
 * **⚡ Control Granular de TDP (SPL, SPPT y FPPT):**
-  * **Perfiles Rápidos:** Silencioso (10W), Rendimiento (15W) y Turbo (25W / 30W conectado).
-  * **Modo Personalizado (Manual):** Ajuste independiente de potencia sostenida (**SPL**), boost corto (**SPPT**) y boost pico (**FPPT**) con pasos de 1W (de 7W a 30W).
+  * **Perfiles Rápidos:** Ahorro (13W), equilibrado (17W) y Rendimiento (25W / 30W conectado).
+  * **Modo Personalizado (Manual):** Ajuste independiente de potencia sostenida (**SPL**), boost corto (**SPPT**) y boost maximo (**FPPT**) con pasos de 1W (de 7W a 30W).
   * **Boost de CPU:** Activación/desactivación instantánea del *CPU Turbo Boost*.
 * **🎮 Integración Nativa con Modo Juego (Steam CEF):**
   * Aparece integrado en el panel lateral de acceso rápido (QAM) dentro de Steam Big Picture / Modo Juego.
-  * Detección automática del juego en ejecución mediante monitorización de procesos, cambiando el perfil de TDP, GPU y ventiladores al vuelo y restaurando el perfil global al salir.
+  * Manejo de interfaz directamente con mandos ya sea los de la consola o mandos externos. 
 * **🌀 Curvas de Ventilación Personalizadas:**
-  * Control independiente de **Ventilador 1 (CPU)** y **Ventilador 2 (GPU)** mediante curvas de 8 puntos de temperatura/velocidad (`pwm1_auto_point*`), junto con preajustes (Silencioso, Balanceado, Turbo y Máximo).
+  * Control independiente de **Ventilador 1 (CPU)** y **Ventilador 2 (GPU)** mediante curvas de 8 puntos de temperatura/velocidad (`pwm1_auto_point*`), junto con preajustes (Silencioso, Equilibrado, Turbo).
 * **🎨 Control de GPU e Iluminación RGB:**
-  * Fijación manual de frecuencia de GPU AMD (800 MHz – 2700 MHz) o modo automático.
-  * Control directo de los LEDs de los joysticks (Estático, Respiración, Ciclo de color, Arcoíris, Estroboscópico y Apagado) con selector de color y brillo.
+  * Control directo de los LEDs de los joysticks (Estático, Respiración, Ciclo de color, Arcoíris y Apagado) con selector de color y brillo.
 * **🔋 Salud de Batería y Monitorización en Tiempo Real:**
   * Límite de carga al **80%** (Cuidado de batería) o **100%** (Carga completa).
   * Telemetría directa: temperatura de CPU/GPU, RPM de ambos ventiladores, consumo energético del paquete APU, porcentaje y estado de batería.
-* **🌍 Internacionalización Completa (ES / EN):**
-  * Interfaz bilingüe con detección automática del idioma del sistema o selección manual.
+* **🌐 Soporte Multi-idioma Automático:**
+  * Detecta automáticamente el idioma del sistema y adapta la interfaz de escritorio y Modo Juego en **Español, Inglés, Portugués, Francés, Alemán, Japonés y Chino Simplificado** (con **Inglés** por defecto para cualquier otro idioma).
 
 ---
 
@@ -176,11 +175,21 @@
 * **Kernel Linux:** Versión `6.10+` recomendada (con soporte para `asus-armoury` o `asus-nb-wmi`).
 * **Dependencias del sistema:** `python3`, `python-websockets` (instalada automáticamente por el script de instalación) y `zenity`.
 
+### Compatibilidad de Hardware y Sistemas
+
+* **ASUS ROG Ally (Z1 / Z1 Extreme — 2023) y Ally X (2024):** Compatibilidad completa con ajuste de TDP (**hasta 25W en batería / 30W en corriente**), control de ventiladores, iluminación RGB nativa y límite de carga al 80%.
+* **ASUS ROG Xbox Ally / Ally X (2025):** Soporte nativo para control de TDP, energía y ventiladores mediante `asus-armoury` y `hwmon`. *(Nota: la pestaña y funciones de iluminación **RGB se ocultan automáticamente** en este modelo).*
+
+### ⚠️ Nota sobre Otros Gestores de Control
+
+* No ejecutes de forma simultánea otros gestores de hardware (como Handheld Daemon / HHD, SimpleDeckyTDP, PowerControl, OpenRGB o perfiles agresivos de `power-profiles-daemon` / `tuned`), ya que intentarán sobrescribir los valores del hardware al mismo tiempo y provocarán conflictos o cambios inesperados. Desactiva el control de TDP, ventiladores y RGB en dichas herramientas antes de usar **Ally Native Control**.
+
 ---
 
 ## 🚀 Instalación y Desinstalación
 
 ### Instalación Rápida (Gráfica — Recomendada)
+
 1. **[Descargar Instalador](https://github.com/Godblackk/ally-native-control/releases/latest/download/install_ally_native_control.desktop)** *(Si tu navegador le añade `.download` al final del nombre, bórralo)*.
 2. Muévelo al **Escritorio** (o déjalo en Descargas) y haz **doble clic** sobre él. Selecciona **Continuar / Ejecutar** cuando KDE Plasma lo solicite.
    *(El instalador descargará los archivos, configurará automáticamente los permisos de hardware y habilitará la integración con Modo Juego mediante ventanas gráficas).*
@@ -203,12 +212,19 @@
 </details>
 
 ### Desinstalación
+
 * **Método Gráfico:** Descarga y ejecuta con doble clic **[Descargar desinstalador](https://github.com/Godblackk/ally-native-control/releases/latest/download/uninstall_ally_native_control.desktop)**.
-* **Por Terminal:** Desde la carpeta del repositorio, ejecuta:
+
+<details>
+<summary><b>💻 Desinstalación Manual mediante Terminal (Opcional)</b></summary>
+<br>
+
+* Desde la carpeta del repositorio, ejecuta:
   ```bash
   chmod +x uninstall.sh
   ./uninstall.sh
   ```
+</details>
 
 ---
 
