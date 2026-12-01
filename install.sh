@@ -222,15 +222,15 @@ sleep 1
   --width=420
 
 # ==============================================================================
-# VERIFICACIÓN DE SEGURIDAD Y MENSAJE FINAL
+# VERIFICACIÓN DE SEGURIDAD
 # ==============================================================================
-if [ ! -f "$ALLY_SCRIPT" ] || [ ! -f "/etc/sudoers.d/ally-native-control" ]; then
-    DETALLE=$(cat "$ERROR_LOG" 2>/dev/null || echo "Fallo en git clone, kpackagetool6 o permisos sudo.")
+if [ ! -f "$ALLY_SCRIPT" ] || ! sudo test -f "/etc/sudoers.d/ally-native-control"; then
+    DETALLE=$(cat /tmp/ally_install_error.log 2>/dev/null || echo "Fallo en git clone, kpackagetool6 o permisos sudo.")
     ERR_FINAL=$(msg "Error durante la instalación:\n\n$DETALLE" "Installation error:\n\n$DETALLE")
-    echo -e "$ERR_FINAL"
     zenity --error --title="Ally Native Control" --text="$ERR_FINAL" --width=420 2>/dev/null || true
     exit 1
 fi
+
 
 DONE_MSG=$(msg "¡Listo! Haz clic derecho en tu barra de tareas -> Añadir o gestionar widgets -> Ally Native Control." "Done! Right-click your taskbar -> Add or Manage Widgets -> Ally Native Control.")
 echo "$DONE_MSG"
