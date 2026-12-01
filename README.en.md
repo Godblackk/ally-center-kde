@@ -17,7 +17,7 @@
 
 ## 📖 Overview
 
-**Ally Native Control** is a native widget built with QML and Python specifically designed to replace heavy tools or fragmented interfaces on Linux. It allows you to manage power limits, thermal fan curves, battery charging thresholds, and automatic per-game profiles both from the system tray in **Desktop Mode** and directly inside the Quick Access Menu (QAM) of **Gaming Mode (Steam Big Picture / Gamepad UI)**, leveraging official Linux kernel interfaces (`asus-armoury` / `asus-nb-wmi`).
+**Ally Native Control** is a native widget built with QML and Python specifically designed to replace heavy tools or fragmented interfaces on Linux. It allows you to manage power limits, thermal fan curves, battery charging thresholds, both from the system tray in **Desktop Mode** and directly inside the Quick Access Menu (QAM) of **Gaming Mode (Steam Big Picture / Gamepad UI)**, leveraging official Linux kernel interfaces (`asus-armoury` / `asus-nb-wmi`).
 
 ---
 
