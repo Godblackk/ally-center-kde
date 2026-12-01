@@ -231,6 +231,14 @@ if [ ! -f "$ALLY_SCRIPT" ] || [ ! -d "$PLASMOID_DIR" ]; then
     exit 1
 fi
 
+# Actualizar icono del lanzador de instalación a ally-native-control
+for dir in "$HOME/Desktop" "$HOME/Escritorio" "$HOME/Downloads" "$HOME/Descargas"; do
+    if [ -f "$dir/install_ally_native_control.desktop" ]; then
+        sed -i 's/^Icon=.*/Icon=ally-native-control/' "$dir/install_ally_native_control.desktop" 2>/dev/null || true
+        touch "$dir/install_ally_native_control.desktop"
+    fi
+done
+
 
 DONE_MSG=$(msg "¡Listo! Haz clic derecho en tu barra de tareas -> Añadir o gestionar widgets -> Ally Native Control." "Done! Right-click your taskbar -> Add or Manage Widgets -> Ally Native Control.")
 echo "$DONE_MSG"

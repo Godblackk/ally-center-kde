@@ -3,8 +3,8 @@ Name=Install Ally Native Control
 Name[es]=Instalar Ally Native Control
 Comment=Double-click to install or update Ally Native Control
 Comment[es]=Haz doble clic para instalar o actualizar Ally Native Control
-Exec=bash -c 'mkdir -p ~/.local/share/icons/hicolor/scalable/apps && (curl -fsSL https://raw.githubusercontent.com/Godblackk/ally-native-control/main/org.ally.nativecontrol/contents/icons/ally-center.svg -o ~/.local/share/icons/hicolor/scalable/apps/ally-native-control.svg || true) && curl -fsSL https://raw.githubusercontent.com/Godblackk/ally-native-control/main/install.sh | bash'
-Icon=ally-native-control
+Exec=bash -c '(mkdir -p ~/.local/share/icons/hicolor/scalable/apps && curl -fsSL https://raw.githubusercontent.com/Godblackk/ally-native-control/main/org.ally.nativecontrol/contents/icons/ally-center.svg -o ~/.local/share/icons/hicolor/scalable/apps/ally-native-control.svg) || true; curl -fsSL https://raw.githubusercontent.com/Godblackk/ally-native-control/main/install.sh | bash; echo ""; [[ "$LANG" == es* ]] && MSG="Presiona Enter para cerrar..." || MSG="Press Enter to close..."; read -p "$MSG"'
+Icon=kde-symbolic
 Terminal=true
 Type=Application
 Categories=Utility;
