@@ -12,7 +12,7 @@
 
 **Centro de control nativo de energía, gestión térmica e iluminación RGB para ASUS ROG Ally y Ally X en Linux.**
 
-Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gaming Mode**, comunicándose directamente con el kernel (`asus-armoury` / `asus_custom_fan_curve`) y dispositivos HID sin demonios pesados en segundo plano.
+Alternativa ligera y directa a Armoury Crate para **KDE Plasma 6** y **Steam Gaming Mode**, comunicándose directamente con el kernel (`asus-armoury` / `asus_custom_fan_curve`) y dispositivos HID sin demons pesados en segundo plano.
 
 </div>
 
