@@ -15,7 +15,7 @@ msg() { if [ "$IS_ES" -eq 1 ]; then echo -e "$1"; else echo -e "$2"; fi; }
 # Función de limpieza garantizada (borra contraseña temporal si se creó)
 limpiar() {
     if [ "$PASS_CREATED" = true ]; then
-        echo "$TEMP_PASS" | sudo -S passwd -d "$USER" > /dev/null 2>&1 || true
+        sudo passwd -d "$USER" > /dev/null 2>&1 || true
     fi
 }
 trap limpiar EXIT
@@ -23,6 +23,7 @@ trap limpiar EXIT
 # Evitar ejecución directa como root
 USUARIO=$(whoami)
 if [ "$USUARIO" = "root" ]; then
+    echo "$(msg 'Ejecuta el desinstalador como tu usuario normal (sin sudo).' 'Run the uninstaller as your normal user (without sudo).')"
     zenity --error --title="Error" --text="$(msg 'Ejecuta el desinstalador como tu usuario normal (sin sudo).' 'Run the uninstaller as your normal user (without sudo).')" --width=360 2>/dev/null || true
     exit 1
 fi
@@ -34,28 +35,26 @@ if ! zenity --question --title="Ally Native Control" --text="$CONFIRM_TXT" --wid
 fi
 
 # ==============================================================================
-# GESTIÓN DE CONTRASEÑA SUDO (ESTILO DECKY LOADER)
+# GESTIÓN DE CONTRASEÑA SUDO NATIVA
 # ==============================================================================
 if passwd -S "$USUARIO" 2>/dev/null | grep -q "NP"; then
     # El usuario no tiene contraseña -> Crear temporal
-    echo -e "$TEMP_PASS\n$TEMP_PASS" | passwd "$USUARIO" > /dev/null 2>&1
-    echo "$TEMP_PASS" | sudo -S true > /dev/null 2>&1
+    printf '%s\n%s\n' "$TEMP_PASS" "$TEMP_PASS" | passwd "$USUARIO" > /dev/null 2>&1
+    printf '%s\n' "$TEMP_PASS" | sudo -S -v > /dev/null 2>&1
     PASS_CREATED=true
 else
-    # El usuario ya tiene contraseña -> Pedirla con ventana gráfica
-    PROMPT_TXT=$(msg "Introduce tu contraseña de administrador para desinstalar Ally Native Control:" "Enter your administrator password to uninstall Ally Native Control:")
-    USER_PASS=$(zenity --password --title="Ally Native Control" --text="$PROMPT_TXT" 2>/dev/null)
-    
-    if [ -z "$USER_PASS" ]; then
-        exit 1
-    fi
-
-    if ! echo "$USER_PASS" | sudo -S true > /dev/null 2>&1; then
-        ERR_TXT=$(msg "Contraseña incorrecta. Desinstalación cancelada." "Incorrect password. Uninstallation cancelled.")
-        zenity --error --title="Error" --text="$ERR_TXT" --width=300 2>/dev/null || true
+    # Pedir contraseña directamente en la terminal (soporta todos los caracteres y reintentos)
+    echo "$(msg 'Introduce tu contraseña de administrador para desinstalar Ally Native Control:' 'Enter your administrator password to uninstall Ally Native Control:')"
+    if ! sudo -v; then
+        ERR_TXT=$(msg "Contraseña incorrecta o demasiados intentos fallidos. Desinstalación cancelada." "Incorrect password or too many failed attempts. Uninstallation cancelled.")
+        echo "$ERR_TXT"
+        zenity --error --title="Error" --text="$ERR_TXT" --width=340 2>/dev/null || true
         exit 1
     fi
 fi
+
+# Mantener viva la sesión sudo en segundo plano mientras dura el proceso
+( while true; do sudo -n true; sleep 30; kill -0 "$$" || exit; done ) 2>/dev/null &
 
 # ==============================================================================
 # PROCESO DE DESINSTALACIÓN CON BARRA DE PROGRESO
@@ -86,13 +85,30 @@ kpackagetool6 -t Plasma/Applet -r org.ally.nativecontrol 2>/dev/null || true
 rm -rf "$HOME/.local/share/plasma/plasmoids/org.ally.nativecontrol"
 rm -f "$HOME/.local/share/icons/hicolor/scalable/apps/ally-native-control.svg"
 gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
+kbuildsycoca6 2>/dev/null || true
 
 echo "95" ; echo "# $(msg 'Reiniciando Plasma...' 'Restarting Plasma...')"
 systemctl --user restart plasma-plasmashell 2>/dev/null || true
 
 echo "100" ; echo "# $(msg '¡Desinstalación completa!' 'Uninstallation complete!')"
 sleep 1
-) | zenity --progress   --title="Ally Native Control"   --text="$(msg 'Desinstalando Ally Native Control...' 'Uninstalling Ally Native Control...')"   --percentage=0   --auto-close   --width=400
+) | zenity --progress \
+  --title="Ally Native Control" \
+  --text="$(msg 'Desinstalando Ally Native Control...' 'Uninstalling Ally Native Control...')" \
+  --percentage=0 \
+  --auto-close \
+  --width=400
+
+# ==============================================================================
+# VERIFICACIÓN FINAL DE LIMPIEZA
+# ==============================================================================
+if [ -d "/etc/ally-native-control" ] || [ -d "$HOME/.local/share/plasma/plasmoids/org.ally.nativecontrol" ]; then
+    ERR_CLEAN=$(msg "Algunos archivos no pudieron eliminarse. Ejecuta el script desde la terminal." "Some files could not be removed. Run the script from the terminal.")
+    echo "$ERR_CLEAN"
+    zenity --error --title="Ally Native Control" --text="$ERR_CLEAN" --width=400 2>/dev/null || true
+    exit 1
+fi
 
 DONE_MSG=$(msg "¡Desinstalación completa! Ally Native Control ha sido eliminado." "Uninstallation complete! Ally Native Control has been removed.")
+echo "$DONE_MSG"
 zenity --info --title="Ally Native Control" --text="$DONE_MSG" --width=360 2>/dev/null || true
