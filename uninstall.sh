@@ -45,7 +45,7 @@ if passwd -S "$USUARIO" 2>/dev/null | grep -q "NP"; then
 else
     # Pedir contraseña directamente en la terminal (soporta todos los caracteres y reintentos)
     echo "$(msg 'Introduce tu contraseña de administrador para desinstalar Ally Native Control:' 'Enter your administrator password to uninstall Ally Native Control:')"
-    if ! sudo -v; then
+    if ! sudo -v < /dev/tty; then
         ERR_TXT=$(msg "Contraseña incorrecta o demasiados intentos fallidos. Desinstalación cancelada." "Incorrect password or too many failed attempts. Uninstallation cancelled.")
         echo "$ERR_TXT"
         zenity --error --title="Error" --text="$ERR_TXT" --width=340 2>/dev/null || true
