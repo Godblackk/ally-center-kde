@@ -20,7 +20,7 @@ msg() { if [ "$IS_ES" -eq 1 ]; then echo -e "$1"; else echo -e "$2"; fi; }
 # Función de limpieza garantizada (borra contraseña temporal y archivos de /tmp)
 limpiar() {
     if [ "$PASS_CREATED" = true ]; then
-        echo "$TEMP_PASS" | sudo -S passwd -d "$USER" > /dev/null 2>&1 || true
+        sudo passwd -d "$USER" > /dev/null 2>&1 || true
     fi
     rm -rf "$TEMP_DIR"
 }
@@ -29,30 +29,23 @@ trap limpiar EXIT
 # Evitar ejecución directa como root
 USUARIO=$(whoami)
 if [ "$USUARIO" = "root" ]; then
-    zenity --error --title="Error" --text="$(msg 'Ejecuta el instalador como tu usuario normal (sin sudo).' 'Run the installer as your normal user (without sudo).')" --width=360 2>/dev/null || true
+    echo "$(msg 'Ejecuta el instalador como tu usuario normal (sin sudo).' 'Run the installer as your normal user (without sudo).')"
     exit 1
 fi
 
 # ==============================================================================
-# GESTIÓN DE CONTRASEÑA SUDO (ESTILO DECKY LOADER)
+# GESTIÓN DE CONTRASEÑA SUDO NATIVA
 # ==============================================================================
 if passwd -S "$USUARIO" 2>/dev/null | grep -q "NP"; then
     # El usuario no tiene contraseña -> Crear temporal
-    echo -e "$TEMP_PASS\n$TEMP_PASS" | passwd "$USUARIO" > /dev/null 2>&1
-    echo "$TEMP_PASS" | sudo -S true > /dev/null 2>&1
+    printf '%s\n%s\n' "$TEMP_PASS" "$TEMP_PASS" | passwd "$USUARIO" > /dev/null 2>&1
+    printf '%s\n' "$TEMP_PASS" | sudo -S -v > /dev/null 2>&1
     PASS_CREATED=true
 else
-    # El usuario ya tiene contraseña -> Pedirla con ventana gráfica
-    PROMPT_TXT=$(msg "Introduce tu contraseña de administrador para instalar Ally Native Control:" "Enter your administrator password to install Ally Native Control:")
-    USER_PASS=$(zenity --password --title="Ally Native Control" --text="$PROMPT_TXT" 2>/dev/null)
-    
-    if [ -z "$USER_PASS" ]; then
-        exit 1
-    fi
-
-    if ! echo "$USER_PASS" | sudo -S true > /dev/null 2>&1; then
-        ERR_TXT=$(msg "Contraseña incorrecta. Instalación cancelada." "Incorrect password. Installation cancelled.")
-        zenity --error --title="Error" --text="$ERR_TXT" --width=300 2>/dev/null || true
+    # Pedir contraseña directamente en la terminal (soporta caracteres especiales y reintentos)
+    echo "$(msg 'Introduce tu contraseña de administrador para instalar Ally Native Control:' 'Enter your administrator password to install Ally Native Control:')"
+    if ! sudo -v; then
+        echo "$(msg 'Contraseña incorrecta o demasiados intentos fallidos. Instalación cancelada.' 'Incorrect password or too many failed attempts. Installation cancelled.')"
         exit 1
     fi
 fi
@@ -65,11 +58,16 @@ PLASMOID_DIR="$HOME/.local/share/plasma/plasmoids/$PLASMOID_ID"
 ALLY_SECURE_DIR="/etc/ally-native-control"
 ALLY_SCRIPT="$ALLY_SECURE_DIR/ally_native_control.py"
 ALLY_CONFIG="/etc/ally-native-control.json"
+ERROR_LOG="/tmp/ally_install_error.log"
+rm -f "$ERROR_LOG"
 
 (
 echo "10" ; echo "# $(msg 'Descargando archivos desde GitHub...' 'Downloading files from GitHub...')"
 rm -rf "$TEMP_DIR"
-git clone --depth 1 "$REPO_URL" "$TEMP_DIR" > /dev/null 2>&1
+if ! git clone --depth 1 "$REPO_URL" "$TEMP_DIR" > /dev/null 2>&1; then
+    echo "Fallo al clonar el repositorio desde GitHub." > "$ERROR_LOG"
+    exit 1
+fi
 DIR_SCRIPT="$TEMP_DIR"
 
 echo "25" ; echo "# $(msg 'Limpiando versiones anteriores...' 'Cleaning up previous versions...')"
@@ -91,11 +89,13 @@ rm -rf "$HOME/.local/share/plasma/plasmoids/org.ally.center" \
        "$HOME/.config/environment.d/ally-center.conf"
 
 echo "40" ; echo "# $(msg 'Instalando widget en KDE Plasma 6...' 'Installing widget in KDE Plasma 6...')"
-# 1. Instalar o actualizar el widget (plasmoide) en KDE Plasma 6
-if kpackagetool6 -t Plasma/Applet -l | grep -q "$PLASMOID_ID"; then
-    kpackagetool6 -t Plasma/Applet -u "$DIR_SCRIPT/$PLASMOID_ID"
-else
-    kpackagetool6 -t Plasma/Applet -i "$DIR_SCRIPT/$PLASMOID_ID"
+# 1. Reemplazar instalación previa limpiamente y registrar el plasmoide
+kpackagetool6 -t Plasma/Applet -r "$PLASMOID_ID" 2>/dev/null || true
+rm -rf "$PLASMOID_DIR"
+
+if ! ERR_KPKG=$(kpackagetool6 -t Plasma/Applet -i "$DIR_SCRIPT/$PLASMOID_ID" 2>&1); then
+    echo "Error en kpackagetool6: $ERR_KPKG" > "$ERROR_LOG"
+    exit 1
 fi
 
 # 2. Instalar el icono en el tema del usuario
@@ -133,6 +133,7 @@ if sudo visudo -cf "$SUDOERS_TMP" > /dev/null 2>&1; then
     sudo mv "$SUDOERS_TMP" "$SUDOERS_FILE"
 else
     sudo rm -f "$SUDOERS_TMP"
+    echo "Error al validar el archivo sudoers." > "$ERROR_LOG"
     exit 1
 fi
 
@@ -224,10 +225,13 @@ sleep 1
 # VERIFICACIÓN DE SEGURIDAD Y MENSAJE FINAL
 # ==============================================================================
 if [ ! -f "$ALLY_SCRIPT" ] || [ ! -f "/etc/sudoers.d/ally-native-control" ]; then
-    ERR_FINAL=$(msg "Hubo un error durante la instalación. Verifica tu conexión a internet e inténtalo de nuevo." "An error occurred during installation. Check your internet connection and try again.")
-    zenity --error --title="Ally Native Control" --text="$ERR_FINAL" --width=380 2>/dev/null || true
+    DETALLE=$(cat "$ERROR_LOG" 2>/dev/null || echo "Fallo en git clone, kpackagetool6 o permisos sudo.")
+    ERR_FINAL=$(msg "Error durante la instalación:\n\n$DETALLE" "Installation error:\n\n$DETALLE")
+    echo -e "$ERR_FINAL"
+    zenity --error --title="Ally Native Control" --text="$ERR_FINAL" --width=420 2>/dev/null || true
     exit 1
 fi
 
 DONE_MSG=$(msg "¡Listo! Haz clic derecho en tu barra de tareas -> Añadir o gestionar widgets -> Ally Native Control." "Done! Right-click your taskbar -> Add or Manage Widgets -> Ally Native Control.")
+echo "$DONE_MSG"
 zenity --info --title="Ally Native Control" --text="$DONE_MSG" --width=380 2>/dev/null || true
