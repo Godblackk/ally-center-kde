@@ -181,8 +181,7 @@
 ## 🚀 Instalación y Desinstalación
 
 ### Instalación Rápida (Gráfica — Recomendada)
-1. **[Descargar Instalador](https://github.com/Godblackk/ally-native-control/releases/latest/download/install_ally_native_control.desktop)**
-   *(Si tu navegador le añade `.download` al final del nombre, bórralo).*
+1. **[Descargar Instalador](https://github.com/Godblackk/ally-native-control/releases/latest/download/install_ally_native_control.desktop)** *(Si tu navegador le añade `.download` al final del nombre, bórralo)*.
 2. Muévelo al **Escritorio** (o déjalo en Descargas) y haz **doble clic** sobre él. Selecciona **Continuar / Ejecutar** cuando KDE Plasma lo solicite.
    *(El instalador descargará los archivos, configurará automáticamente los permisos de hardware y habilitará la integración con Modo Juego mediante ventanas gráficas).*
 3. **Añadir al escritorio (Modo Escritorio):** Haz clic derecho sobre tu panel o escritorio de KDE Plasma → **Añadir o gestionar widgets** → busca **Ally Native Control** y añádelo.
