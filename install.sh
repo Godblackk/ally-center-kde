@@ -224,8 +224,8 @@ sleep 1
 # ==============================================================================
 # VERIFICACIÓN DE SEGURIDAD
 # ==============================================================================
-if [ ! -f "$ALLY_SCRIPT" ] || ! sudo test -f "/etc/sudoers.d/ally-native-control"; then
-    DETALLE=$(cat /tmp/ally_install_error.log 2>/dev/null || echo "Fallo en git clone, kpackagetool6 o permisos sudo.")
+if [ ! -f "$ALLY_SCRIPT" ] || [ ! -d "$PLASMOID_DIR" ]; then
+    DETALLE=$(cat /tmp/ally_install_error.log 2>/dev/null || echo "No se encontró $ALLY_SCRIPT o $PLASMOID_DIR")
     ERR_FINAL=$(msg "Error durante la instalación:\n\n$DETALLE" "Installation error:\n\n$DETALLE")
     zenity --error --title="Ally Native Control" --text="$ERR_FINAL" --width=420 2>/dev/null || true
     exit 1
