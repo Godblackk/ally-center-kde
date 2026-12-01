@@ -181,7 +181,7 @@
 ## 🚀 Installation & Uninstallation
 
 ### Quick Installation (Graphical — Recommended)
-1. **[Download Installer (install_ally_native_control.desktop)](https://github.com/Godblackk/ally-native-control/releases/latest/download/install_ally_native_control.desktop)**
+1. **[Download Installer](https://github.com/Godblackk/ally-native-control/releases/latest/download/install_ally_native_control.desktop)**
    *(If your browser appends `.download` to the filename, remove it).*
 2. Move it to your **Desktop** (or keep it in Downloads) and **double-click** it. Click **Continue / Execute** when prompted by KDE Plasma.
    *(The installer will automatically fetch the files, deploy the `root:root` protected backend in `/etc/ally-native-control/`, configure `sudoers` hardware permissions, and enable the Gaming Mode bridge).*
@@ -204,7 +204,7 @@
 </details>
 
 ### Uninstallation
-* **Graphical Method:** Download and double-click **[uninstall_ally_native_control.desktop](https://github.com/Godblackk/ally-native-control/releases/latest/download/uninstall_ally_native_control.desktop)**.
+* **Graphical Method:** Download and double-click **[Download uninstaller](https://github.com/Godblackk/ally-native-control/releases/latest/download/uninstall_ally_native_control.desktop)**.
 * **Via Terminal:** From the repository folder, run:
   ```bash
   chmod +x uninstall.sh
