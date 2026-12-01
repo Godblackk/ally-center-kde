@@ -64,7 +64,7 @@ On supported models (`soporta_rgb = True`), `ally_native_control.py` locates the
 
 ## 3. Steam Gaming Mode Integration (`ally_steam_bridge.py`)
 
-Instead of relying on Decky Loader or external plugin frameworks, the bridge connects directly to Steam's local Chromium Embedded Framework (CEF) debugging endpoint (`[http://127.0.0.1:8080](http://127.0.0.1:8080)`):
+Instead of relying on Decky Loader or external plugin frameworks, the bridge connects directly to Steam's local Chromium Embedded Framework (CEF) debugging endpoint (`http://127.0.0.1:8080`):
 * **DOM & QAM Injection:** Connects to the `QuickAccess` target WebSocket and injects `#ally-center-qam-section` with localized strings across 7 system languages.
 * **Native Controller Navigation:** Implements a controller navigation handler (`UP`, `DOWN`, `LEFT`, `RIGHT`, `A`, `B`, `LB`, `RB`) supporting continuous slider hold, tab switching, and quick exit via `B` or the **Steam** and **QAM (`···`)** buttons.
 * **Bidirectional IPC:** Uses the `allyBridgeSend` runtime binding to send commands from the QAM UI to Python and push state/telemetry updates back to the page.
@@ -87,13 +87,14 @@ Every change made from the KDE plasmoid or Steam QAM atomically updates `/etc/al
 
 ---
 
-## 5. Security Model & Permissions (`sudoers`)
+## 5. Security Model, Installers & Permissions (`sudoers`)
 
 To avoid running graphical interfaces or web services with `root` privileges, the project enforces the **principle of least privilege**:
 * Both the KDE plasmoid and `ally_steam_bridge.py` run under the unprivileged user session (enforcing strict local-only `127.0.0.1` / `localhost` WebSocket validation for Steam CEF).
+* **Graphical installation & uninstallation (`.desktop` + `zenity`):** The `install_ally_native_control.desktop` and `uninstall_ally_native_control.desktop` launchers fetch and execute the setup scripts with a native progress bar. If the user account has no password set (`NP`), the installer sets a temporary in-memory password solely for the duration of the setup and removes it automatically via `trap limpiar EXIT`; if a password is already configured, it prompts securely via `zenity --password`.
 * The installer (`install.sh`) deploys the privileged backend into an isolated `root:root` (`chmod 755`) directory at `/etc/ally-native-control/ally_native_control.py`, preventing unprivileged processes from modifying or replacing the authorized script.
 * Creates a strict rule in `/etc/sudoers.d/ally-native-control` (`chmod 440`), pre-validated via `visudo -cf`:
   ```text
   user ALL=(ALL) NOPASSWD: /usr/bin/python3 /etc/ally-native-control/ally_native_control.py *
   ```
-* `ally_center.py` stores its exclusive file locks (`fcntl.flock`) and runtime caches inside `/run/ally-center` (`root:root`, `0755`) rather than `/tmp` to prevent symlink attacks, and strictly validates all numeric inputs (watts, `0–100%` PWM percentages, and `0–255` RGB values) before writing to any kernel node.
+* `ally_native_control.py` stores its exclusive file locks (`fcntl.flock`) and runtime caches inside `/run/ally-native-control` (`root:root`, `0755`) rather than `/tmp` to prevent symlink attacks, and strictly validates all numeric inputs (watts, `0–100%` PWM percentages, and `0–255` RGB values) before writing to any kernel node.
