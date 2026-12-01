@@ -1,23 +1,24 @@
 <div align="right">
-  <a href="README.md">🇪🇸 Leer en Español</a>
+  <a href="README.md">🇪🇸 Español</a>
 </div>
 
 <div align="center">
-  <img src="org.ally.nativecontrol/contents/icons/logo-ally.png" alt="Ally Native Control Logo" width="128"/>
+  <img src="org.ally.nativecontrol/contents/icons/logo-ally.png" alt="Ally Native Control Logo" width="120"/>
   <h1>Ally Native Control</h1>
-  <p><b>Native, lightweight, and unified control center for ASUS ROG Ally (Z1 / Z1 Extreme / Ally X) on KDE Plasma 6 and Gaming Mode (SteamOS / Bazzite / CachyOS).</b></p>
+  <p><b>Native, lightweight, and unified control center for ASUS ROG Ally (Z1 / Z1 Extreme / Ally X / Xbox Ally) on KDE Plasma 6 and Game Mode (SteamOS / Bazzite / CachyOS).</b></p>
 
   ![Plasma 6](https://img.shields.io/badge/KDE-Plasma%206-1d99f3?style=flat-square&logo=kde)
-  ![Hardware](https://img.shields.io/badge/Hardware-ASUS%20ROG%20Ally-ff0033?style=flat-square&logo=asus)
+  ![Hardware](https://img.shields.io/badge/Hardware-ASUS%20ROG%20Ally%20%2F%20Ally%20X%20%2F%20Xbox%20Ally-ff0033?style=flat-square&logo=asus)
   ![License](https://img.shields.io/badge/License-GPLv3-green?style=flat-square)
-  ![Languages](https://img.shields.io/badge/Languages-EN%20%7C%20ES-orange?style=flat-square)
+  ![Languages](https://img.shields.io/badge/Languages-ES%20%7C%20EN%20%7C%20PT%20%7C%20FR%20%7C%20DE%20%7C%20JA%20%7C%20ZH-orange?style=flat-square)
+
 </div>
 
 ---
 
-## 📖 Overview
+## 📖 Description
 
-**Ally Native Control** is a native widget built with QML and Python specifically designed to replace heavy tools or fragmented interfaces on Linux. It allows you to manage power limits, thermal fan curves, battery charging thresholds, both from the system tray in **Desktop Mode** and directly inside the Quick Access Menu (QAM) of **Gaming Mode (Steam Big Picture / Gamepad UI)**, leveraging official Linux kernel interfaces (`asus-armoury` / `asus-nb-wmi`).
+**Ally Native Control** is a native widget written in QML and Python, specifically designed to replace heavy tools or fragmented interfaces on Linux. It allows you to manage power profiles, custom fan curves, RGB lighting, and battery charge limits—both from the system tray in **Desktop Mode** and directly from the Quick Access Menu in **Game Mode (Steam Big Picture / Gamepad UI)**—using official Linux kernel interfaces (`asus-armoury` / `asus-nb-wmi`).
 
 ---
 
@@ -149,91 +150,95 @@
 
 ## ✨ Key Features
 
-* **⚡ Granular TDP Control (SPL, SPPT, and FPPT):**
-  * **Quick Profiles:** Power-saving (13W), balanced (17W), and performance (25W / 30W plugged in).
-  * **Custom Mode (Manual):** Independent tuning of sustained power (**SPL**), short boost (**SPPT**), and peak boost (**FPPT**) in 1W increments (7W to 30W).
+* **⚡ Granular TDP Control (SPL, SPPT & FPPT):**
+  * **Quick Profiles:** Power Saver (13W), Balanced (17W), and Performance (25W / 30W plugged in).
+  * **Custom Mode (Manual):** Independent adjustment of sustained power (**SPL**), short boost (**SPPT**), and maximum boost (**FPPT**) in 1W increments (from 7W to 30W).
   * **CPU Boost:** Instant toggle for *CPU Turbo Boost*.
-* **🎮 Native Gaming Mode Integration (Steam CEF):**
-  * Seamlessly injected into the Steam Big Picture / Gaming Mode Quick Access Menu (QAM).
-  * Interface control directly via controllers, whether console-specific or external ones.
-* **🌀 Custom Fan Curves:**
-  * Independent control of **Fan 1 (CPU)** and **Fan 2 (GPU)** using 8-point temperature/speed curves (`pwm1_auto_point*`), along with presets (Silent, Balanced, Turbo).
-* **🎨 GPU Clock & RGB Lighting Control:**
-  * Direct joystick RGB LED control (Static, Breathing, Color Cycle, Rainbow and Off) with color picker and brightness levels.
-* **🔋 Battery Health & Real-Time Telemetry:**
-  * Charge limit toggle at **80%** (Battery Care) or **100%** (Full Charge).
-  * Live hardware metrics: CPU/GPU temperatures, dual fan RPMs, APU package power draw, and battery status.
-* **🌍 Automatic Multi-language Support:**
-  * It automatically detects the system language and adapts the desktop interface and Game Mode into **Spanish, English, Portuguese, French, German, Japanese, and Simplified Chinese** (defaulting to **English** for any other language).
+* **🎮 Native Game Mode Integration (Steam CEF):**
+  * Seamlessly integrated into the Quick Access Menu (QAM) inside Steam Big Picture / Game Mode.
+  * Full controller navigation using either the built-in handheld controls or external gamepads.
+* **❄️ Custom Fan Curves:**
+  * Independent control for **Fan 1 (CPU)** and **Fan 2 (GPU)** using 8-point temperature/speed curves (`pwm1_auto_point*`), along with presets (Silent, Balanced, Turbo).
+* **🌈 GPU & RGB Lighting Control:**
+  * Direct control over joystick LEDs (Static, Breathing, Color Cycle, Rainbow, and Off) with color picker and brightness adjustment.
+* **🔋 Battery Health & Real-Time Monitoring:**
+  * Charge limit set to **80%** (Battery Care) or **100%** (Full Charge).
+  * Live telemetry: CPU/GPU temperatures, RPM for both fans, APU package power draw, battery percentage, and charging status.
+* **🌐 Automatic Multi-Language Support:**
+  * Automatically detects your system language and adapts both the Desktop and Game Mode interfaces into **Spanish, English, Portuguese, French, German, Japanese, and Simplified Chinese** *(defaulting to **English** for any other language)*.
 
 ---
 
 ## 🛠️ Prerequisites
 
-* **Hardware:** ASUS ROG Ally (RC71L) or ROG Ally X (RC72LA).
+* **Hardware:** ASUS ROG Ally (RC71L), ROG Ally X (RC72LA), or ROG Xbox Ally / Ally X (2025).
 * **Desktop Environment:** KDE Plasma 6.0 or higher.
-* **Linux Kernel:** `6.10+` recommended (with `asus-armoury` or `asus-nb-wmi` driver support).
-* **System Dependencies:** `python3`, `python-websockets` (automatically handled by the installer), and `zenity`.
+* **Linux Kernel:** Version `6.10+` recommended (with `asus-armoury` or `asus-nb-wmi` support).
+* **System Dependencies:** `python3`, `python-websockets` *(automatically installed by the setup script)*, and `zenity`.
 
----
+### Hardware & System Compatibility
 
-### Supported Consoles (ASUS ROG Ally Family)
-* **ASUS ROG Ally (Z1 / Z1 Extreme — 2023) & Ally X (2024):** Full compatibility with TDP adjustment (**up to 25W on battery / 30W on AC power**), custom fan control, native RGB lighting, and 80% battery charge limit.
-* **ASUS ROG Xbox Ally / Ally X (2025):** Native support for TDP, power, and fan control via `asus-armoury` and `hwmon`. *(Note: **RGB lighting controls are automatically hidden** on this model).*
+* **ASUS ROG Ally (Z1 / Z1 Extreme - 2023) and Ally X (2024):** Full support for TDP adjustment (**up to 25W on battery / 30W plugged in**), fan curve control, native RGB lighting, and 80% battery charge limit.
+* **ASUS ROG Xbox Ally / Ally X (2025):** Native support for TDP, power, and fan control via `asus-armoury` and `hwmon`. *(Note: the **RGB lighting tab and features are automatically hidden** on this model).*
 
 ### ⚠️ Note on Other Control Managers
-* Do not run other hardware managers simultaneously (such as Handheld Daemon / HHD, SimpleDeckyTDP, PowerControl, OpenRGB, or aggressive `power-profiles-daemon` / `tuned` profiles), as they will overwrite hardware values at the same time and cause conflicts or unexpected behavior. Disable TDP, fan, and RGB control in those tools before using **Ally Native Control**.
- 
+
+* Do not run other hardware managers simultaneously (such as Handheld Daemon / HHD, SimpleDeckyTDP, PowerControl, OpenRGB, or aggressive `power-profiles-daemon` / `tuned` profiles), as they will attempt to overwrite hardware values at the same time and cause conflicts or unexpected behavior. Disable TDP, fan, and RGB control in those tools before using **Ally Native Control**.
+
 ---
 
-## 🚀 Installation & Uninstallation
+## 🛠️ Installation & Uninstallation
 
-### Quick Installation (Graphical — Recommended)
-1. **[Download Installer](https://github.com/Godblackk/ally-native-control/releases/latest/download/install_ally_native_control.desktop)** *(If your browser adds `.download` at the end of the filename, remove it)*.
-2. Move it to your **Desktop** (or keep it in Downloads) and **double-click** it. Click **Continue / Execute** when prompted by KDE Plasma.
-   *(The installer will automatically fetch the files, deploy the `root:root` protected backend in `/etc/ally-native-control/`, configure `sudoers` hardware permissions, and enable the Gaming Mode bridge).*
-3. **Add to Desktop (Desktop Mode):** Right-click your KDE Plasma panel or desktop → **Add or Manage Widgets** → search for **Ally Native Control** and add it.
+### Quick Installation (Graphical - Recommended)
+
+1. **[Download Installer](https://github.com/Godblackk/ally-native-control/releases/latest/download/install_ally_native_control.desktop)** *(If your browser appends `.download` to the filename, remove it)*.
+2. Move it to your **Desktop** (or leave it in **Downloads**) and **double-click** it. Select **Continue / Execute** when prompted by KDE Plasma.
+3. A **terminal** window will open asking for your **user password** (`sudo`) to authorize system permissions—type it and press **Enter** *(characters won't be visible while typing)*.
+   *(Once authenticated, a graphical progress dialog will appear while the installer downloads the files, configures hardware permissions, and enables Game Mode integration).*
+4. **Add to Desktop (Desktop Mode):** Right-click your KDE Plasma panel or desktop → **Add or Manage Widgets** → search for **Ally Native Control** and add it.
 
 <details>
-<summary><b>💻 Manual Terminal Installation (Optional)</b></summary>
-<br>
+<summary>💻 <b>Manual Installation via Terminal (Optional)</b></summary>
 
-1. Clone this repository on your device:
+1. Clone this repository to your device:
    ```bash
    git clone https://github.com/Godblackk/ally-native-control.git
    cd ally-native-control
    ```
+
 2. Grant execution permissions and run the installer:
    ```bash
    chmod +x install.sh
    ./install.sh
    ```
+
 </details>
 
 ### Uninstallation
-* **Graphical Method:** Download and double-click **[Download uninstaller](https://github.com/Godblackk/ally-native-control/releases/latest/download/uninstall_ally_native_control.desktop)**.
+
+* **Graphical Method:** Download and double-click **[Download Uninstaller](https://github.com/Godblackk/ally-native-control/releases/latest/download/uninstall_ally_native_control.desktop)** *(enter your password in the terminal if prompted)*.
 
 <details>
-<summary><b>💻 Manual Terminal Uninstallation (Optional)</b></summary>
-<br>
+<summary>💻 <b>Manual Uninstallation via Terminal (Optional)</b></summary>
 
 * From the repository folder, run:
   ```bash
   chmod +x uninstall.sh
   ./uninstall.sh
   ```
-/details>
+
+</details>
 
 ---
 
 ## 📚 Technical Documentation
 
-Want to know how `sudoers` privilege isolation, the Steam WebSocket bridge, or kernel `sysfs` paths work under the hood?
-👉 Read the **[Technical Architecture Guide (ARQUITECTURA.en.md)](ARQUITECTURA.en.md)**.
+Want to know how `sudoers` privilege isolation, the Steam WebSocket bridge, or kernel `sysfs` paths work under the hood?  
+👉 Check out the **[Technical Architecture Guide (ARQUITECTURA.en.md)](ARQUITECTURA.en.md)**.
 
 ---
 
 ## 🤝 Contributing & License
 
-Contributions, bug reports, and feature requests are welcome via *Issues* and *Pull Requests*.
-This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
+Contributions, bug reports, and feature suggestions are welcome via *Issues*.
+This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for more details.

@@ -40,7 +40,7 @@ Lee `/sys/devices/virtual/dmi/id/product_name` para identificar automáticamente
 ### 2.2. Perfiles de Energía, TDP, Boost y Batería (`sysfs`)
 * **Perfil ACPI:** `/sys/firmware/acpi/platform_profile` (`low-power` / `quiet`, `balanced`, `performance`).
 * **Límites PPT (`asus-armoury`):**
-  * **SPL (Sostenido):** `/sys/class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/current_value`
+  * **SPL (Sostenido):** `/sys/class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/current_value` (`7W–25W` en batería / `7W–30W` en corriente AC).
   * **SPPT (Boost 2 min):** `/sys/class/firmware-attributes/asus-armoury/attributes/ppt_pl2_sppt/current_value`
   * **FPPT (Boost 10 seg):** `/sys/class/firmware-attributes/asus-armoury/attributes/ppt_pl3_fppt/current_value`
 * **CPU Turbo Boost:** `/sys/devices/system/cpu/cpufreq/boost` (`1` activo, `0` inactivo).
@@ -96,14 +96,16 @@ Toda modificación realizada desde el plasmoid de KDE o desde el QAM de Steam ac
 
 ---
 
-## 5. Modelo de Seguridad, Instaladores y Permisos (`sudoers`)
+## 5. Instalación, Despliegue y Automatización
 
-Para evitar ejecutar interfaces gráficas o servicios web con privilegios de superusuario (`root`), el proyecto aplica el **principio de mínimo privilegio**:
-* Tanto el plasmoid de KDE como `ally_steam_bridge.py` corren bajo la sesión de usuario normal sin privilegios (validando además que la conexión CEF apunte exclusivamente a `127.0.0.1` / `localhost`).
-* **Instalación y desinstalación gráfica (`.desktop` + `zenity`):** Los lanzadores `install_ally_native_control.desktop` y `uninstall_ally_native_control.desktop` descargan y ejecutan los scripts de instalación con barra de progreso nativa. Si el usuario no posee contraseña configurada en el sistema (`NP`), el instalador genera una clave temporal en memoria exclusivamente durante el proceso y la elimina automáticamente mediante `trap limpiar EXIT`; si ya posee contraseña, la solicita a través de un diálogo seguro `zenity --password`.
-* El instalador (`install.sh`) despliega el backend privilegiado en una ruta aislada propiedad de `root:root` (`chmod 755`): `/etc/ally-native-control/ally_native_control.py`, impidiendo que procesos sin privilegios alteren o sustituyan el script autorizado.
-* Crea una regla estricta en `/etc/sudoers.d/ally-native-control` (`chmod 440`), validada previamente mediante `visudo -cf`:
-  ```text
-  usuario ALL=(ALL) NOPASSWD: /usr/bin/python3 /etc/ally-native-control/ally_native_control.py *
-  ```
-* `ally_native_control.py` almacena sus bloqueos exclusivos (`fcntl.flock`) y cachés volátiles en `/run/ally-native-control` (`root:root`, `0755`) en lugar de `/tmp` para evitar ataques por enlaces simbólicos (*symlinks*), y valida estrictamente todos los argumentos numéricos (vatios, porcentajes PWM `0–100 %` y valores RGB `0–255`) antes de escribir en cualquier nodo del kernel.
+Tanto la instalación como la desinstalación están diseñadas para funcionar mediante archivos `.desktop` de doble clic o ejecutando `install.sh` / `uninstall.sh`:
+
+1. **Autenticación por Consola:** Al ejecutar el lanzador o script, se abre una terminal que solicita la contraseña de usuario mediante `sudo` para elevar privilegios *(si el usuario tiene contraseña vacía / estado `NP` en SteamOS, el script configura una contraseña temporal automática para la sesión)*.
+2. **Retroalimentación Gráfica:** Tras validar los permisos en consola, el instalador continúa mostrando el progreso en tiempo real mediante barras de carga de `zenity --progress` y cuadros de diálogo informativos al finalizar.
+3. **Despliegue de Archivos:**
+   * Instala el plasmoide QML en `~/.local/share/plasma/plasmoids/org.ally.nativecontrol/`.
+   * Copia el daemon de Python en `/usr/local/share/ally-native-control/` con permisos `755`.
+   * Registra los scripts auxiliares en `/usr/local/bin/` y valida la sintaxis de `/etc/sudoers.d/ally-native-control` mediante `visudo -c` antes de aplicarlo.
+4. **Habilitación automática de CEF (Steam):**
+   * Verifica la existencia del archivo `~/.steam/steam/.cef-enable-remote-debugging` (y sus rutas equivalentes en Flatpak o `~/.local/share/Steam`). Si no existe, lo crea automáticamente para garantizar que el panel QAM funcione tras reiniciar Steam o volver al Modo Juego.
+
