@@ -44,7 +44,7 @@ if passwd -S "$USUARIO" 2>/dev/null | grep -q "NP"; then
 else
     # Pedir contraseña directamente en la terminal (soporta caracteres especiales y reintentos)
     echo "$(msg 'Introduce tu contraseña de administrador para instalar Ally Native Control:' 'Enter your administrator password to install Ally Native Control:')"
-    if ! sudo -v; then
+    if ! sudo -v < /dev/tty; then
         echo "$(msg 'Contraseña incorrecta o demasiados intentos fallidos. Instalación cancelada.' 'Incorrect password or too many failed attempts. Installation cancelled.')"
         exit 1
     fi

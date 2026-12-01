@@ -104,7 +104,7 @@ Both installation and uninstallation are designed to work via double-clickable `
 2. **Graphical Feedback:** Once permissions are validated in the terminal, the installer proceeds to display real-time progress via `zenity --progress` bars and summary dialogs upon completion.
 3. **File Deployment:**
    * Installs the QML plasmoid into `~/.local/share/plasma/plasmoids/org.ally.nativecontrol/`.
-   * Copies the Python daemon to `/usr/local/share/ally-native-control/` with `755` permissions.
+   * Copies the Python daemon to `/etc/ally-native-control/` with `755` permissions.
    * Registers helper scripts in `/usr/local/bin/` and validates `/etc/sudoers.d/ally-native-control` syntax using `visudo -c` before applying it.
 4. **Automatic Steam CEF Enablement:**
    * Checks for `~/.steam/steam/.cef-enable-remote-debugging` (and equivalent Flatpak or `~/.local/share/Steam` paths). If missing, it creates the file automatically to ensure the QAM panel works upon restarting Steam or returning to Game Mode.

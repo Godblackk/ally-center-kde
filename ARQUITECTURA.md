@@ -104,7 +104,7 @@ Tanto la instalación como la desinstalación están diseñadas para funcionar m
 2. **Retroalimentación Gráfica:** Tras validar los permisos en consola, el instalador continúa mostrando el progreso en tiempo real mediante barras de carga de `zenity --progress` y cuadros de diálogo informativos al finalizar.
 3. **Despliegue de Archivos:**
    * Instala el plasmoide QML en `~/.local/share/plasma/plasmoids/org.ally.nativecontrol/`.
-   * Copia el daemon de Python en `/usr/local/share/ally-native-control/` con permisos `755`.
+   * Copia el daemon de Python en `/etc/ally-native-control/` con permisos `755`.
    * Registra los scripts auxiliares en `/usr/local/bin/` y valida la sintaxis de `/etc/sudoers.d/ally-native-control` mediante `visudo -c` antes de aplicarlo.
 4. **Habilitación automática de CEF (Steam):**
    * Verifica la existencia del archivo `~/.steam/steam/.cef-enable-remote-debugging` (y sus rutas equivalentes en Flatpak o `~/.local/share/Steam`). Si no existe, lo crea automáticamente para garantizar que el panel QAM funcione tras reiniciar Steam o volver al Modo Juego.
