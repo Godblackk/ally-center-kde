@@ -334,9 +334,15 @@ PlasmoidItem {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.syncModos = !root.syncModos
-                            pausarSync()
                             ejecutarComando("sync_modos " + (root.syncModos ? "1" : "0"))
+                            timerRefrescoSync.restart()
                         }
+                    }
+                    Timer {
+                        id: timerRefrescoSync
+                        interval: 300
+                        repeat: false
+                        onTriggered: ejecutarComando("estado")
                     }
                 }
                 PlasmaComponents.ToolButton {
@@ -555,24 +561,24 @@ PlasmoidItem {
                         PlasmaComponents.Button {
                             text: "13W"; font.pointSize: 8; Layout.fillWidth: true
                             highlighted: root.tdpWatts === 13
-                            onClicked: { root.tdpWatts = 13; guardarConfig(); ejecutarComando("tdp 13") }
+                            onClicked: { pausarSync(); root.tdpWatts = 13; root.tdpBoost = false; guardarConfig(); ejecutarComando("tdp 13 0") }
                         }
                         PlasmaComponents.Button {
                             text: "17W"; font.pointSize: 8; Layout.fillWidth: true
                             highlighted: root.tdpWatts === 17
-                            onClicked: { root.tdpWatts = 17; guardarConfig(); ejecutarComando("tdp 17") }
+                            onClicked: { pausarSync(); root.tdpWatts = 17; root.tdpBoost = false; guardarConfig(); ejecutarComando("tdp 17 0") }
                         }
                         PlasmaComponents.Button {
                             text: "25W"; font.pointSize: 8; Layout.fillWidth: true
                             highlighted: root.tdpWatts === 25
-                            onClicked: { root.tdpWatts = 25; guardarConfig(); ejecutarComando("tdp 25") }
+                            onClicked: { pausarSync(); root.tdpWatts = 25; guardarConfig(); ejecutarComando("tdp 25" + (root.tdpBoost ? " 1" : " 0")) }
                         }
                         PlasmaComponents.Button {
                             text: "30W"; font.pointSize: 8; Layout.fillWidth: true
                             enabled: root.acConectado
                             opacity: root.acConectado ? 1.0 : 0.4
                             highlighted: root.tdpWatts === 30
-                            onClicked: { pausarSync(); root.tdpWatts = 30; guardarConfig(); ejecutarComando("tdp 30") }
+                            onClicked: { pausarSync(); root.tdpWatts = 30; guardarConfig(); ejecutarComando("tdp 30" + (root.tdpBoost ? " 1" : " 0")) }
                         }
                     }
                     PlasmaComponents.Switch {
