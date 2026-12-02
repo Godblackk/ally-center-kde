@@ -66,6 +66,9 @@ rm -f "$HOME/.config/systemd/user/ally-steam-bridge.service"
 systemctl --user daemon-reload
 
 echo "45" ; echo "# $(msg 'Eliminando servicio de sistema y backend...' 'Removing system service and backend...')"
+sudo python3 /etc/ally-native-control/ally_native_control.py perfil 1 2>/dev/null || true
+sudo python3 /etc/ally-native-control/ally_native_control.py auto 2>/dev/null || true
+sudo python3 /etc/ally-native-control/ally_native_control.py bateria 0 2>/dev/null || true
 sudo systemctl disable --now ally-native-control.service 2>/dev/null || true
 sudo rm -f /etc/systemd/system/ally-native-control.service
 sudo rm -f /etc/systemd/system-sleep/ally-native-control

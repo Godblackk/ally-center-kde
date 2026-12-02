@@ -51,6 +51,39 @@ else
 fi
 
 # ==============================================================================
+# DETECCIÓN PREVENTIVA DE OTROS GESTORES DE HARDWARE
+# ==============================================================================
+CONFLICTOS=""
+if systemctl is-active --quiet "hhd@$USER" 2>/dev/null || pgrep -x "hhd" >/dev/null 2>&1; then
+    CONFLICTOS="${CONFLICTOS}\n• Handheld Daemon (hhd)"
+fi
+if pgrep -x "openrgb" >/dev/null 2>&1 || systemctl is-active --quiet "openrgb" 2>/dev/null; then
+    CONFLICTOS="${CONFLICTOS}\n• OpenRGB"
+fi
+if [ -d "$HOME/homebrew/plugins/SimpleDeckyTDP" ] || [ -d "$HOME/homebrew/plugins/PowerControl" ]; then
+    CONFLICTOS="${CONFLICTOS}\n• Decky TDP / PowerControl"
+fi
+
+if [ -n "$CONFLICTOS" ]; then
+    AVISO_TXT=$(msg \
+        "Se detectaron otros gestores de hardware activos o instalados:${CONFLICTOS}\n\nPara evitar conflictos con el TDP, ventiladores o RGB, se recomienda desactivarlos.\n\n¿Deseas continuar con la instalación de todas formas?" \
+        "Other active or installed hardware managers were detected:${CONFLICTOS}\n\nTo avoid conflicts with TDP, fans, or RGB, it is recommended to disable them.\n\nDo you want to continue with the installation anyway?")
+
+    if command -v zenity >/dev/null 2>&1 && [ -n "$DISPLAY$WAYLAND_DISPLAY" ]; then
+        if ! zenity --question --title="Ally Native Control" --text="$AVISO_TXT" --width=420 2>/dev/null; then
+            exit 0
+        fi
+    else
+        echo -e "\n⚠️  $AVISO_TXT"
+        read -r -p "[s/N]: " RESP < /dev/tty
+        case "$RESP" in
+            [sSyY]*) ;;
+            *) exit 0 ;;
+        esac
+    fi
+fi
+
+# ==============================================================================
 # PROCESO DE INSTALACIÓN CON BARRA DE PROGRESO
 # ==============================================================================
 PLASMOID_ID="org.ally.nativecontrol"
