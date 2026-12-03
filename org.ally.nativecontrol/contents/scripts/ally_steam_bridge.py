@@ -45,7 +45,7 @@ def leer_estado_str():
             cfg = json.load(f)
             fuente = cfg if cfg.get("sync_modos", True) else cfg.get("perfiles_modo", {}).get("game", cfg)
             datos["sync_modos"] = cfg.get("sync_modos", True)
-            for k in ("curva", "tdp_manual", "tdp", "tdp_boost", "perfil", "boost", "bateria_80", "rgb_modo", "rgb", "rgb_brillo", "rgb_vel", "modo_fan", "fan_pct", "vincular_fans", "cpu_pct", "gpu_pct"):
+            for k in ("curva", "tdp_manual", "tdp", "tdp_boost", "perfil", "boost", "bateria_80", "rgb_modo", "rgb", "rgb_brillo", "rgb_vel", "modo_fan", "fan_pct", "vincular_fans", "cpu_pct", "gpu_pct", "smt", "gpu_manual", "gpu_max"):
                 if k in fuente:
                     datos[k] = fuente[k]
     except Exception:
@@ -111,7 +111,13 @@ JS_INJECT = """
         rgb_modo: "fijo",
         rgb: Array.of(0, 210, 255),
         rgb_brillo: 80,
-        rgb_brillo_previo: 80
+        rgb_brillo_previo: 80,
+        smt_soporta: true,
+        smt: true,
+        gpu_manual: false,
+        gpu_max: 1800,
+        gpu_min_mhz: 800,
+        gpu_max_mhz: 2700
     };
 
     let tabActiva = "tdp";
@@ -171,6 +177,8 @@ JS_INJECT = """
                 #ally-center-qam-section #ally-row-tdp-boost,
                 #ally-center-qam-section #ally-row-boost,
                 #ally-center-qam-section #ally-row-bat80,
+                #ally-center-qam-section #ally-row-smt,
+                #ally-center-qam-section #ally-row-gpu-manual,
                 #ally-center-qam-section #ally-row-vincular,
                 #ally-center-qam-section #ally-row-rgb-activo {
                     padding: 4px 8px !important;
@@ -186,6 +194,10 @@ JS_INJECT = """
                 #ally-center-qam-section #ally-tdp-slider {
                     margin-top: 4px !important;
                     margin-bottom: 14px !important;
+                }
+                #ally-center-qam-section #ally-gpu-slider {
+                    margin-top: 4px !important;
+                    margin-bottom: 2px !important;
                 }
                 #ally-center-qam-section input[type="range"].ally-gp-focus {
                     outline: none !important;
@@ -226,7 +238,12 @@ JS_INJECT = """
                     background-color: rgba(255, 255, 255, 0.10) !important;
                     outline: 1.5px solid rgba(255, 255, 255, 0.75) !important;
                 }
-
+                #ally-center-qam-section #ally-row-curva-vista.ally-gp-focus #ally-curva-vista-badge,
+                #ally-center-qam-section #ally-btn-curva-reset.ally-gp-focus {
+                    background: #2a475e !important;
+                    border-color: #66c0f4 !important;
+                    outline: 1.5px solid #ffffff !important;
+                }
                 #ally-tdp-slider {
                     height: 6px !important;
                 }
@@ -350,6 +367,10 @@ JS_INJECT = """
                 </div>
 
                 <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; display: flex; flex-direction: column; gap: 6px;">
+                    <div id="ally-row-smt" style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; cursor: pointer; padding: 3px 0;">
+                        <span id="ally-lbl-smt">${t("smt_threads")}</span>
+                        <span id="ally-smt-badge" style="background: #66c0f4; color: #0e141b; border-radius: 4px; padding: 4px 10px; font-weight: 700; font-size: 11px;">ON</span>
+                    </div>
                     <div id="ally-row-boost" style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; cursor: pointer; padding: 3px 0;">
                         <span id="ally-lbl-boost">CPU Boost</span>
                         <span id="ally-boost-badge" style="background: #2a475e; color: #fff; border-radius: 4px; padding: 4px 10px; font-weight: 700; font-size: 11px;">OFF</span>
@@ -359,6 +380,22 @@ JS_INJECT = """
                         <span id="ally-bat80-badge" style="background: #66c0f4; color: #0e141b; border-radius: 4px; padding: 4px 10px; font-weight: 700; font-size: 11px;">ON</span>
                     </div>
                 </div>
+
+                <div style="border-top: 1px solid rgba(255,255,255,0.08); margin-top: 8px; padding-top: 8px;">
+                    <div id="ally-row-gpu-manual" style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 8px; cursor: pointer; padding: 3px 0;">
+                        <span id="ally-lbl-gpu-manual">${t("manual_gpu_clock")}</span>
+                        <span id="ally-gpu-manual-badge" style="background: #2a475e; color: #fff; border-radius: 4px; padding: 4px 10px; font-weight: 700; font-size: 11px;">OFF</span>
+                    </div>
+                    <div id="ally-gpu-box" style="opacity: 0.4; pointer-events: none; transition: opacity 0.15s;">
+                        <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
+                            <span>${t("max_gpu_clock")}</span>
+                            <strong id="ally-gpu-val" style="color: #66c0f4;">1800 MHz</strong>
+                        </div>
+                        <input id="ally-gpu-slider" type="range" min="800" max="2700" step="100" value="1800" style="width: 100%; margin: 4px 0;">
+                        <div id="ally-gpu-ticks" style="position: relative; height: 22px; margin-top: 8px; font-size: 9.5px; color: #8b929a;"></div>
+                    </div>
+                </div>
+
             </div>
 
             <div id="ally-pane-fan" style="display: none; background: #1b2838; border-radius: 8px; padding: 10px;">
@@ -422,15 +459,24 @@ JS_INJECT = """
                         <button class="ally-curva-preset" data-pts="15,25,40,55,70,85,95,100" style="background: #0e141b; border: 1px solid #3d5a73; color: #fff; border-radius: 5px; padding: 6px 0; font-size: 11px; font-weight: 700; cursor: pointer;">${t("fan_balanced")}</button>
                         <button class="ally-curva-preset" data-pts="30,45,60,75,90,100,100,100" style="background: #0e141b; border: 1px solid #3d5a73; color: #fff; border-radius: 5px; padding: 6px 0; font-size: 11px; font-weight: 700; cursor: pointer;">${t("fan_turbo")}</button>
                     </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px;">
                         <span style="font-size: 12px; font-weight: 700;">${t("curve_points")}</span>
-                        <div class="ally-subcard" data-subcard="1" style="display: flex; gap: 6px;">
-                            <button id="ally-btn-curva-reset" title="${t("reset_curve_tip")}" style="background: #2a475e; color: #fff; border: none; border-radius: 4px; padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer;">↺</button>
-                            <button id="ally-row-curva-modo" style="background: #2a475e; color: #fff; border: none; border-radius: 4px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">${t("cascade")}</button>
+                        <div class="ally-subcard" data-subcard="1" style="display: flex; align-items: center; gap: 6px; position: relative;">
+                            <button id="ally-btn-curva-reset" title="${t("reset_curve_tip")}" style="background: #0e141b; border: 1px solid #3d5a73; color: #fff; border-radius: 5px; padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer;">↺</button>
+                            <div id="ally-row-curva-vista" style="cursor: pointer; border-radius: 5px;">
+                                <span id="ally-curva-vista-badge" style="background: #0e141b; border: 1px solid #3d5a73; color: #fff; border-radius: 5px; padding: 5px 10px; font-weight: 600; font-size: 11px; display: inline-block;">${t("manual_curve") || "Curva Manual"} ▾</span>
+                            </div>
+                            <div id="ally-curva-vista-menu" style="display: none; position: absolute; right: 0; top: 30px; width: 155px; background: #171d25; border: 1px solid #66c0f4; border-radius: 6px; z-index: 9999; overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,0.75);">
+                                <div class="ally-curva-vista-opt" data-vista="grafica" style="padding: 8px 12px; font-size: 11px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.08);">${t("manual_curve") || "Curva Manual"}</div>
+                                <div class="ally-curva-vista-opt" data-vista="sliders" style="padding: 8px 12px; font-size: 11px; cursor: pointer;">${t("sliders") || "Deslizadores"}</div>
+                            </div>
                         </div>
                     </div>
                     <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <div id="ally-subcard-curva" class="ally-subcard" data-subcard="1" style="display: flex; flex-direction: column; gap: 8px;">
+                        <div id="ally-curva-grafica-box" data-subcard="1" tabindex="0" style="width: 100%; touch-action: none; user-select: none; border-radius: 6px;">
+                            <svg id="ally-curva-svg" viewBox="0 0 300 165" style="width: 100%; height: auto; display: block; overflow: visible; cursor: pointer;"></svg>
+                        </div>
+                        <div id="ally-subcard-curva" class="ally-subcard" data-subcard="1" style="display: none; flex-direction: column; gap: 8px;">
                             ${TEMPS.map((temp, i) => `
                                 <div style="display: flex; align-items: center; gap: 8px;">
                                     <span style="width: 36px; font-size: 11px; color: #8b929a;">${temp}°C</span>
@@ -618,6 +664,37 @@ JS_INJECT = """
             enviarComando({ cmd: "bateria", val: estado.bateria_80 ? 1 : 0 });
         };
 
+        box.querySelector("#ally-row-smt").onclick = () => {
+            estado.smt = !estado.smt;
+            actualizarUI();
+            enviarComando({ cmd: "smt", val: estado.smt ? 1 : 0 });
+        };
+
+        box.querySelector("#ally-row-gpu-manual").onclick = () => {
+            estado.gpu_manual = !estado.gpu_manual;
+            actualizarUI();
+            if (estado.gpu_manual) {
+                enviarComando({ cmd: "gpu", modo: "manual", val: estado.gpu_max });
+            } else {
+                enviarComando({ cmd: "gpu", modo: "auto" });
+            }
+        };
+
+        const gpuSlider = box.querySelector("#ally-gpu-slider");
+        let timerGpu = null;
+        gpuSlider.oninput = () => {
+            __allyPintarRellenoSlider(gpuSlider);
+            window.__allyUltimaEdicion = Date.now();
+            const mhz = Math.round(parseInt(gpuSlider.value) / 100) * 100;
+            estado.gpu_max = mhz;
+            actualizarUI();
+            clearTimeout(timerGpu);
+            timerGpu = setTimeout(() => {
+                enviarComando({ cmd: "gpu", modo: "manual", val: mhz });
+            }, 180);
+        };
+
+
         // Selector de Modo Ventiladores (Automático / Manual / Curva)
         let menuFanModoAbierto = false;
         const rowFanModo = box.querySelector("#ally-row-fan-modo");
@@ -707,44 +784,181 @@ JS_INJECT = """
             timerFanMan = setTimeout(() => enviarComando({ cmd: "fan_sep", cpu: estado.cpu_pct, gpu: estado.gpu_pct }), 150);
         };
 
-        const btnModoCurva = box.querySelector("#ally-row-curva-modo");
-        btnModoCurva.onclick = () => {
-            curvaTodosJuntos = !curvaTodosJuntos;
-            btnModoCurva.textContent = curvaTodosJuntos ? t("all_together") : t("cascade");
-            btnModoCurva.style.background = "#2a475e";
-            btnModoCurva.style.color = "#fff";
-        };
+        let vistaGraficaCurva = localStorage.getItem("ally_vista_curva") !== "sliders";
+        let menuCurvaVistaAbierto = false;
+        const rowCurvaVista = box.querySelector("#ally-row-curva-vista");
+        const badgeCurvaVista = box.querySelector("#ally-curva-vista-badge");
+        const menuCurvaVista = box.querySelector("#ally-curva-vista-menu");
+        const boxGraficaCurva = box.querySelector("#ally-curva-grafica-box");
+        const boxSlidersCurva = box.querySelector("#ally-subcard-curva");
+        const svgCurva = box.querySelector("#ally-curva-svg");
+
+        function aplicarVistaCurva(esGrafica) {
+            vistaGraficaCurva = esGrafica;
+            localStorage.setItem("ally_vista_curva", esGrafica ? "grafica" : "sliders");
+            if (badgeCurvaVista) badgeCurvaVista.textContent = (esGrafica ? (t("manual_curve") || "Curva Manual") : (t("sliders") || "Deslizadores")) + " ▾";
+            if (boxGraficaCurva) boxGraficaCurva.style.display = esGrafica ? "block" : "none";
+            if (boxSlidersCurva) boxSlidersCurva.style.display = esGrafica ? "none" : "flex";
+            box.querySelectorAll(".ally-curva-vista-opt").forEach(opt => {
+                const activo = (opt.dataset.vista === "grafica") === esGrafica;
+                opt.style.background = activo ? "rgba(102,192,244,0.18)" : "transparent";
+                opt.style.color = activo ? "#66c0f4" : "#fff";
+                opt.style.fontWeight = activo ? "700" : "400";
+            });
+            if (esGrafica && window.__allyDibujarGraficaCurva) window.__allyDibujarGraficaCurva();
+        }
+        if (rowCurvaVista) {
+            rowCurvaVista.onclick = (e) => {
+                e.stopPropagation();
+                menuCurvaVistaAbierto = !menuCurvaVistaAbierto;
+                menuCurvaVista.style.display = menuCurvaVistaAbierto ? "block" : "none";
+            };
+        }
+        box.querySelectorAll(".ally-curva-vista-opt").forEach(opt => {
+            opt.onclick = (e) => {
+                e.stopPropagation();
+                menuCurvaVistaAbierto = false;
+                menuCurvaVista.style.display = "none";
+                aplicarVistaCurva(opt.dataset.vista === "grafica");
+            };
+        });
+
         box.querySelector("#ally-btn-curva-reset").onclick = () => {
             estado.curva = CURVA_DEF.slice();
             actualizarUI();
             enviarComando({ cmd: "guardar_curva", val: estado.curva });
         };
 
-        const slidersFan = Array.from(box.querySelectorAll(".ally-pt"));
+        let nodoSeleccionado = 0;
+        function dibujarGraficaCurva() {
+            if (!svgCurva) return;
+            const pts = (Array.isArray(estado.curva) && estado.curva.length === 8) ? estado.curva : CURVA_DEF;
+            const x0 = 34, x1 = 286, y0 = 14, y1 = 140;
+            const ancho = x1 - x0, alto = y1 - y0;
+            const coordX = (i) => x0 + (ancho * i) / 7;
+            const coordY = (pct) => y1 - (alto * Math.max(0, Math.min(100, pct))) / 100;
+            const tieneFoco = Boolean(window.__allyEditandoGrafica);
+
+            let svg = "";
+            for (let p = 0; p <= 100; p += 20) {
+                const y = coordY(p);
+                svg += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>`;
+                svg += `<text x="${x0 - 5}" y="${y + 3}" fill="#8b929a" font-size="9" text-anchor="end">${p}%</text>`;
+            }
+            for (let i = 0; i < 8; i++) {
+                const x = coordX(i);
+                svg += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>`;
+                svg += `<text x="${x}" y="${y1 + 14}" fill="#8b929a" font-size="9" text-anchor="middle">${TEMPS[i]}°</text>`;
+            }
+            const poly = pts.map((v, i) => `${coordX(i)},${coordY(v)}`).join(" ");
+            svg += `<polyline fill="none" stroke="#3daee9" stroke-width="2" points="${poly}"/>`;
+
+            const tempActual = Math.max(30, Math.min(100, Number(estado.temp) || 50));
+            const posF = (tempActual - 30) / 10;
+            const i0 = Math.min(6, Math.floor(posF));
+            const frac = posF - i0;
+            const pctVivo = pts[i0] + (pts[i0 + 1] - pts[i0]) * frac;
+            const vx = x0 + (ancho * posF) / 7;
+            const vy = coordY(pctVivo);
+            svg += `<circle cx="${vx}" cy="${vy}" r="7.5" fill="rgba(255,152,0,0.28)"/>`;
+            svg += `<circle cx="${vx}" cy="${vy}" r="4.5" fill="#ff9800" stroke="#fff" stroke-width="1.2"/>`;
+
+            for (let i = 0; i < 8; i++) {
+                const cx = coordX(i), cy = coordY(pts[i]);
+                const activo = tieneFoco && (i === nodoSeleccionado);
+                svg += `<circle cx="${cx}" cy="${cy}" r="${activo ? 8 : 6.5}" fill="#ffffff" stroke="${activo ? "#ff9800" : "#3daee9"}" stroke-width="${activo ? 2.8 : 2.2}"/>`;
+            }
+            svgCurva.innerHTML = svg;
+        }
+        window.__allyDibujarGraficaCurva = dibujarGraficaCurva;
+                window.__allyMoverNodoGrafica = (deltaIdx, deltaPct) => {
+            if (deltaIdx !== 0) {
+                nodoSeleccionado = Math.max(0, Math.min(7, nodoSeleccionado + deltaIdx));
+                dibujarGraficaCurva();
+            }
+            if (deltaPct !== 0) {
+                const actual = estado.curva.at(nodoSeleccionado) || 0;
+                aplicarValorCurva(nodoSeleccionado, Math.max(0, Math.min(100, actual + deltaPct)));
+            }
+        };
+
+        aplicarVistaCurva(vistaGraficaCurva);
+
         let timerFan = null;
+        const aplicarValorCurva = (idx, v) => {
+            window.__allyUltimaEdicion = Date.now();
+            estado.curva.splice(idx, 1, v);
+            for (let j = idx + 1; j < 8; j++) {
+                if (estado.curva.at(j) < v) estado.curva.splice(j, 1, v);
+            }
+            for (let j = idx - 1; j >= 0; j--) {
+                if (estado.curva.at(j) > v) estado.curva.splice(j, 1, v);
+            }
+            actualizarUI();
+            clearTimeout(timerFan);
+            timerFan = setTimeout(() => enviarComando({ cmd: "guardar_curva", val: estado.curva }), 150);
+        };
+
+        if (boxGraficaCurva) {
+            boxGraficaCurva.onfocus = () => dibujarGraficaCurva();
+            boxGraficaCurva.onblur = () => dibujarGraficaCurva();
+            boxGraficaCurva.onkeydown = (ev) => {
+                if (ev.key === "ArrowLeft") {
+                    ev.preventDefault(); ev.stopPropagation();
+                    nodoSeleccionado = Math.max(0, nodoSeleccionado - 1);
+                    dibujarGraficaCurva();
+                } else if (ev.key === "ArrowRight") {
+                    ev.preventDefault(); ev.stopPropagation();
+                    nodoSeleccionado = Math.min(7, nodoSeleccionado + 1);
+                    dibujarGraficaCurva();
+                } else if (ev.key === "ArrowUp") {
+                    ev.preventDefault(); ev.stopPropagation();
+                    aplicarValorCurva(nodoSeleccionado, Math.min(100, (estado.curva.at(nodoSeleccionado) || 0) + 5));
+                } else if (ev.key === "ArrowDown") {
+                    ev.preventDefault(); ev.stopPropagation();
+                    aplicarValorCurva(nodoSeleccionado, Math.max(0, (estado.curva.at(nodoSeleccionado) || 0) - 5));
+                }
+            };
+        }
+
+        if (svgCurva) {
+            let nodoArrastrado = -1;
+            const aplicarDesdePuntero = (ev) => {
+                const rect = svgCurva.getBoundingClientRect();
+                const relX = ((ev.clientX - rect.left) / rect.width) * 300;
+                const relY = ((ev.clientY - rect.top) / rect.height) * 165;
+                if (nodoArrastrado === -1) {
+                    let mejorIdx = 0, mejorDist = 9999;
+                    for (let i = 0; i < 8; i++) {
+                        const cx = 34 + (252 * i) / 7;
+                        const d = Math.abs(relX - cx);
+                        if (d < mejorDist) { mejorDist = d; mejorIdx = i; }
+                    }
+                    nodoArrastrado = mejorIdx;
+                    nodoSeleccionado = mejorIdx;
+                }
+                const pctCrudo = Math.round(((140 - relY) / 126) * 100);
+                const v = Math.max(0, Math.min(100, Math.round(pctCrudo / 5) * 5));
+                aplicarValorCurva(nodoArrastrado, v);
+            };
+            svgCurva.onpointerdown = (ev) => {
+                nodoArrastrado = -1;
+                svgCurva.setPointerCapture(ev.pointerId);
+                aplicarDesdePuntero(ev);
+            };
+            svgCurva.onpointermove = (ev) => { if (nodoArrastrado !== -1) aplicarDesdePuntero(ev); };
+            svgCurva.onpointerup = () => { nodoArrastrado = -1; };
+            svgCurva.onpointercancel = () => { nodoArrastrado = -1; };
+        }
+
+        const slidersFan = Array.from(box.querySelectorAll(".ally-pt"));
         slidersFan.forEach((sl, idx) => {
             sl.oninput = () => {
                 __allyPintarRellenoSlider(sl);
-                window.__allyUltimaEdicion = Date.now();
-                const v = parseInt(sl.value);
-                if (curvaTodosJuntos) {
-                    estado.curva = estado.curva.map(() => v);
-                } else {
-                    estado.curva.splice(idx, 1, v);
-                    for (let j = idx + 1; j < 8; j++) {
-                        if (estado.curva.at(j) < v) estado.curva.splice(j, 1, v);
-                    }
-                    for (let j = idx - 1; j >= 0; j--) {
-                        if (estado.curva.at(j) > v) estado.curva.splice(j, 1, v);
-                    }
-                }
-                actualizarUI();
-                clearTimeout(timerFan);
-                timerFan = setTimeout(() => {
-                    enviarComando({ cmd: "guardar_curva", val: estado.curva.slice() });
-                }, 180);
+                aplicarValorCurva(idx, parseInt(sl.value));
             };
         });
+
 
         // Presets de Curva Personalizada (Silencioso, Equilibrado, Turbo)
         box.querySelectorAll(".ally-curva-preset").forEach(btn => {
@@ -838,7 +1052,7 @@ JS_INJECT = """
         box.addEventListener("pointerdown", (ev) => {
             __allyNavActivo = true;
             box.classList.add("ally-gp-active");
-            const selAll = "#ally-btn-sync-modos, #ally-perfil-badge, #ally-row-fan-modo, .ally-perfil-opt, .ally-fan-modo-opt, #ally-row-manual, #ally-row-tdp-boost, #ally-row-boost, #ally-row-bat80, #ally-row-vincular, #ally-row-rgb-activo, .ally-rgb-swatch, button, input[type='range'], [data-subcard='1']";
+            const selAll = "#ally-btn-sync-modos, #ally-perfil-badge, #ally-row-fan-modo, .ally-perfil-opt, .ally-fan-modo-opt, #ally-row-manual, #ally-row-tdp-boost, #ally-row-boost, #ally-row-bat80, #ally-row-vincular, #ally-row-rgb-activo, #ally-row-smt, #ally-row-gpu-manual, #ally-row-curva-vista, .ally-curva-vista-opt, .ally-rgb-swatch, button, input[type='range'], [data-subcard='1']";
             const el = ev.target.closest(selAll);
             const sub = ev.target.closest("[data-subcard='1']");
             if (el && el !== sub && __allyEsEditable(el)) {
@@ -978,6 +1192,53 @@ JS_INJECT = """
         const lblBat = sec.querySelector("#ally-lbl-bateria");
         if (lblBat) lblBat.style.color = estado.bateria_80 ? "#dcdedf" : "#8b929a";
 
+        const smtRow = sec.querySelector("#ally-row-smt");
+        if (smtRow) smtRow.style.display = estado.smt_soporta === false ? "none" : "flex";
+        const smtBadge = sec.querySelector("#ally-smt-badge");
+        smtBadge.textContent = estado.smt ? "ON" : "OFF";
+        smtBadge.style.background = estado.smt ? "#66c0f4" : "#2a475e";
+        smtBadge.style.color = estado.smt ? "#0e141b" : "#fff";
+        const lblSmt = sec.querySelector("#ally-lbl-smt");
+        if (lblSmt) lblSmt.style.color = estado.smt ? "#dcdedf" : "#8b929a";
+
+        const gpuOn = Boolean(estado.gpu_manual);
+        const gpuBadge = sec.querySelector("#ally-gpu-manual-badge");
+        gpuBadge.textContent = gpuOn ? "ON" : "OFF";
+        gpuBadge.style.background = gpuOn ? "#66c0f4" : "#2a475e";
+        gpuBadge.style.color = gpuOn ? "#0e141b" : "#fff";
+        const lblGpuMan = sec.querySelector("#ally-lbl-gpu-manual");
+        if (lblGpuMan) lblGpuMan.style.color = gpuOn ? "#dcdedf" : "#8b929a";
+        const gpuBox = sec.querySelector("#ally-gpu-box");
+        gpuBox.style.opacity = gpuOn ? "1" : "0.4";
+        gpuBox.style.pointerEvents = gpuOn ? "auto" : "none";
+
+        const gMin = estado.gpu_min_mhz || 800;
+        const gMax = estado.gpu_max_mhz || 2700;
+        const gpuS = sec.querySelector("#ally-gpu-slider");
+        gpuS.min = gMin;
+        gpuS.max = gMax;
+        gpuS.value = Math.max(gMin, Math.min(gMax, estado.gpu_max || 1800));
+        __allyPintarRellenoSlider(gpuS);
+        sec.querySelector("#ally-gpu-val").textContent = `${gpuS.value} MHz`;
+        const ticksEl = sec.querySelector("#ally-gpu-ticks");
+        if (ticksEl) {
+            const minHw = gMin;
+            const maxHw = gMax;
+            const marcas = [minHw, 1400, 2100, maxHw].filter((v, idx, arr) => v >= minHw && v <= maxHw && arr.indexOf(v) === idx);
+            let html = "";
+            for (let f = minHw; f <= maxHw; f += 100) {
+                const pct = ((f - minHw) / (maxHw - minHw)) * 100;
+                const esPrincipal = marcas.includes(f);
+                const alto = esPrincipal ? "6px" : "4px";
+                const color = esPrincipal ? "#3daee9" : "rgba(61, 174, 233, 0.55)";
+                html += `<span style="position: absolute; top: 0; left: calc(12px + (100% - 24px) * ${pct / 100}); transform: translateX(-50%); width: 1.5px; height: ${alto}; background: ${color};"></span>`;
+            }
+            html += marcas.map(v => {
+                const pct = ((v - minHw) / (maxHw - minHw)) * 100;
+                return `<span style="position: absolute; top: 8px; left: calc(11px + (100% - 22px) * ${pct / 100}); transform: translateX(-50%); white-space: nowrap;">${v}</span>`;
+            }).join("");
+            ticksEl.innerHTML = html;
+        }
         const modoFan = estado.modo_fan || "auto";
         const nombresFan = { auto: t("fan_auto_bios"), manual: t("fan_manual_profiles"), curva: t("fan_custom_curve") };
         sec.querySelector("#ally-fan-modo-badge").textContent = (nombresFan[modoFan] || t("fan_auto_bios")) + " ▾";
@@ -1014,6 +1275,8 @@ JS_INJECT = """
                 __allyPintarRellenoSlider(sl);
                 if (vals.item(i)) vals.item(i).textContent = `${estado.curva.at(i)}%`;
             });
+            if (window.__allyDibujarGraficaCurva) window.__allyDibujarGraficaCurva();
+
         }
 
         if (!tieneRgb) return;
@@ -1171,15 +1434,27 @@ JS_INJECT = """
 
         const mP = document.getElementById("ally-perfil-menu");
         if (mP && __allyEsEditable(mP)) return Array.from(mP.querySelectorAll(".ally-perfil-opt")).filter(__allyEsEditable);
+
+
         const mF = document.getElementById("ally-fan-modo-menu");
         if (mF && __allyEsEditable(mF)) return Array.from(mF.querySelectorAll(".ally-fan-modo-opt")).filter(__allyEsEditable);
-
-        const sel = "[data-subcard='1'], #ally-perfil-badge, #ally-row-fan-modo, #ally-row-manual, #ally-row-tdp-boost, #ally-row-boost, #ally-row-bat80, #ally-row-vincular, #ally-row-rgb-activo, .ally-rgb-swatch, button, input[type='range']";
+        const mV = document.getElementById("ally-curva-vista-menu");
+        if (mV && __allyEsEditable(mV)) return Array.from(mV.querySelectorAll(".ally-curva-vista-opt")).filter(__allyEsEditable);
+        const sel = "[data-subcard='1'], #ally-perfil-badge, #ally-row-fan-modo, #ally-row-manual, #ally-row-tdp-boost, #ally-row-boost, #ally-row-bat80, #ally-row-vincular, #ally-row-rgb-activo, #ally-row-smt, #ally-row-gpu-manual, .ally-rgb-swatch, button, input[type='range']";
         if (subcard && __allyEsEditable(subcard)) {
-            return Array.from(subcard.querySelectorAll("button, input[type='range']")).filter(__allyEsEditable);
+            return Array.from(subcard.querySelectorAll("button, input[type='range'], #ally-row-curva-vista")).filter(__allyEsEditable);
         }
-
         const items = [];
+        cont.querySelectorAll(sel).forEach(el => {
+            if (!__allyEsEditable(el)) return;
+            if (el.dataset && el.dataset.subcard === "1") {
+                if (el.id === "ally-curva-grafica-box" || Array.from(el.querySelectorAll("button, input[type='range'], #ally-row-curva-vista")).some(__allyEsEditable)) items.push(el);
+                return;
+            }
+            const pSub = el.closest("[data-subcard='1']");
+            if (pSub && __allyEsEditable(pSub)) return;
+            items.push(el);
+        });
         const btnSync = document.getElementById("ally-btn-sync-modos");
         if (btnSync && __allyEsEditable(btnSync)) items.push(btnSync);
 
@@ -1188,7 +1463,7 @@ JS_INJECT = """
             const pSub = el.parentElement ? el.parentElement.closest("[data-subcard='1']") : null;
             if (pSub && cont.contains(pSub)) continue;
             if (el.dataset && el.dataset.subcard === "1") {
-                if (Array.from(el.querySelectorAll("button, input[type='range']")).some(__allyEsEditable)) items.push(el);
+                if (el.id === "ally-curva-grafica-box" || Array.from(el.querySelectorAll("button, input[type='range'], #ally-row-curva-vista")).some(__allyEsEditable)) items.push(el);
             } else {
                 items.push(el);
             }
@@ -1290,12 +1565,22 @@ JS_INJECT = """
             if (mP && __allyEsEditable(mP)) { mP.style.display = "none"; const t = document.getElementById("ally-perfil-badge"); if (__allyEsEditable(t)) __allyEnfocarElemento(t); return; }
             const mF = document.getElementById("ally-fan-modo-menu");
             if (mF && __allyEsEditable(mF)) { mF.style.display = "none"; const t = document.getElementById("ally-row-fan-modo"); if (__allyEsEditable(t)) __allyEnfocarElemento(t); return; }
+            const mV = document.getElementById("ally-curva-vista-menu");
+            if (mV && __allyEsEditable(mV)) { mV.style.display = "none"; const t = document.getElementById("ally-row-curva-vista"); if (__allyEsEditable(t)) __allyEnfocarElemento(t); return; }
+            if (window.__allyEditandoGrafica) {
+                window.__allyEditandoGrafica = false;
+                const gBox = document.getElementById("ally-curva-grafica-box");
+                if (gBox) gBox.style.outline = "";
+                if (window.__allyDibujarGraficaCurva) window.__allyDibujarGraficaCurva();
+                return;
+            }
             if (__allySubcardActiva) {
                 const prev = __allySubcardActiva;
                 __allySubcardActiva = null;
                 __allyEnfocarElemento(prev);
                 return;
             }
+
             __allyNavActivo = false;
             sec.classList.remove("ally-gp-active");
             window.__allyEstabaEnUltimoSteam = false;
@@ -1311,7 +1596,14 @@ JS_INJECT = """
                 return;
             }
             if (act && act.dataset && act.dataset.subcard === "1") {
+                if (act.id === "ally-curva-grafica-box") {
+                    window.__allyEditandoGrafica = true;
+                    act.style.outline = "2px solid #66c0f4";
+                    if (window.__allyDibujarGraficaCurva) window.__allyDibujarGraficaCurva();
+                    return;
+                }
                 __allySubcardActiva = act;
+
                 const h = __allyObtenerItemsNivel(act);
                 if (h.length) {
                     const activo = h.find(el => {
@@ -1339,8 +1631,15 @@ JS_INJECT = """
                         const actual = mF.querySelector(`.ally-fan-modo-opt[data-modo="${estado.modo_fan || "auto"}"]`) || mF.querySelector(".ally-fan-modo-opt");
                         if (actual) { __allyEnfocarElemento(actual); return; }
                     }
+                    const mV = document.getElementById("ally-curva-vista-menu");
+                    if (mV && __allyEsEditable(mV)) {
+                        const vActual = (localStorage.getItem("ally_vista_curva") === "sliders") ? "sliders" : "grafica";
+                        const actual = mV.querySelector(`.ally-curva-vista-opt[data-vista="${vActual}"]`) || mV.querySelector(".ally-curva-vista-opt");
+                        if (actual) { __allyEnfocarElemento(actual); return; }
+                    }
+                    if (act && act.classList && act.classList.contains("ally-curva-vista-opt")) { const t = document.getElementById("ally-row-curva-vista"); if (__allyEsEditable(t)) { __allyEnfocarElemento(t); return; } }
                     if (act && act.classList && act.classList.contains("ally-fan-modo-opt")) { const t = document.getElementById("ally-row-fan-modo"); if (__allyEsEditable(t)) { __allyEnfocarElemento(t); return; } }
-                    if (act && act.classList && act.classList.contains("ally-perfil-opt")) { const t = document.getElementById("ally-perfil-badge"); if (__allyEsEditable(t)) { __allyEnfocarElemento(t); return; } }
+
                     const nv = __allyObtenerItemsNivel(subA);
                     if (nv.includes(act)) __allyEnfocarElemento(act);
                     else if (nv.length) __allyEnfocarElemento(nv.at(Math.min(idx, nv.length - 1)));
@@ -1352,6 +1651,10 @@ JS_INJECT = """
         }
 
         if (accion === "LEFT" || accion === "RIGHT") {
+            if (window.__allyEditandoGrafica && window.__allyMoverNodoGrafica) {
+                window.__allyMoverNodoGrafica(accion === "RIGHT" ? 1 : -1, 0);
+                return;
+            }
             if (act && act.tagName === "INPUT" && act.type === "range") {
                 const s = parseFloat(act.step) || 1, mn = parseFloat(act.min) || 0, mx = parseFloat(act.max) || 100, v = parseFloat(act.value) || 0;
                 const nv = accion === "RIGHT" ? Math.min(mx, v + s) : Math.max(mn, v - s);
@@ -1363,8 +1666,14 @@ JS_INJECT = """
             return;
         }
 
-        if (accion === "UP") { const rA = act.getBoundingClientRect(); for (let i = idx - 1; i >= 0; i--) { if (items.at(i).getBoundingClientRect().top < rA.top - 10) { __allyEnfocarElemento(items.at(i)); break; } } return; }
-        if (accion === "DOWN") { const rA = act.getBoundingClientRect(); for (let i = idx + 1; i < items.length; i++) { if (items.at(i).getBoundingClientRect().top > rA.top + 10) { __allyEnfocarElemento(items.at(i)); break; } } return; }
+        if (accion === "UP") {
+            if (window.__allyEditandoGrafica && window.__allyMoverNodoGrafica) { window.__allyMoverNodoGrafica(0, 5); return; }
+            const rA = act.getBoundingClientRect(); for (let i = idx - 1; i >= 0; i--) { if (items.at(i).getBoundingClientRect().top < rA.top - 10) { __allyEnfocarElemento(items.at(i)); break; } } return;
+        }
+        if (accion === "DOWN") {
+            if (window.__allyEditandoGrafica && window.__allyMoverNodoGrafica) { window.__allyMoverNodoGrafica(0, -5); return; }
+            const rA = act.getBoundingClientRect(); for (let i = idx + 1; i < items.length; i++) { if (items.at(i).getBoundingClientRect().top > rA.top + 10) { __allyEnfocarElemento(items.at(i)); break; } } return;
+        }
     };
 
     if (!window.__allySteamLockInstalled) {
@@ -1560,6 +1869,13 @@ async def manejar_target(ws_url):
                         await ejecutar_ally_async(["boost", str(payload.get("val", 0))])
                     elif cmd == "bateria":
                         await ejecutar_ally_async(["bateria", str(payload.get("val", 1))])
+                    elif cmd == "smt":
+                        await ejecutar_ally_async(["smt", str(payload.get("val", 1))])
+                    elif cmd == "gpu":
+                        if payload.get("modo") == "auto":
+                            await ejecutar_ally_async(["gpu", "auto"])
+                        else:
+                            await ejecutar_ally_async(["gpu", "manual", str(int(payload.get("val", 1800)))])
                     elif cmd == "guardar_curva":
                         pts_csv = ",".join(str(int(x)) for x in payload.get("val", ()))
                         await ejecutar_ally_async(["guardar_curva", pts_csv])
@@ -1588,7 +1904,7 @@ async def vigilar_perfil_activo(modo):
     """Intercepta cambios externos (PowerDevil, enchufar/desenchufar AC, etc.) en ambos modos y restaura la config del usuario."""
     ruta_spl = "/sys/class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/current_value"
     ruta_acpi = "/sys/firmware/acpi/platform_profile"
-    mapa_acpi = {0: "quiet", 1: "balanced", 2: "performance"}
+    mapa_acpi = {0: "low-power", 1: "balanced", 2: "performance"}
 
     while True:
         await asyncio.sleep(1.5)
@@ -1597,6 +1913,8 @@ async def vigilar_perfil_activo(modo):
                 continue
 
             if not os.path.exists(CONFIG_SISTEMA):
+                continue
+            if time.time() - os.path.getmtime(CONFIG_SISTEMA) < 3.0:
                 continue
             with open(CONFIG_SISTEMA, "r") as f:
                 est = json.load(f)

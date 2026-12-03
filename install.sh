@@ -188,26 +188,40 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload
 sudo systemctl enable ally-native-control.service
 
-# 6. Hook de suspensión/hibernación
+# 6. Hook de suspensión/hibernación con protección de GPU y vigilador activo
 sudo mkdir -p /etc/systemd/system-sleep
 cat << EOF | sudo tee /etc/systemd/system-sleep/ally-native-control > /dev/null
 #!/bin/sh
-if [ "\$1" = "post" ]; then
-    /usr/bin/python3 $ALLY_SCRIPT boot &
+if [ "\$1" = "pre" ]; then
+    for c in /sys/class/drm/card*/device; do
+        if [ "\$(cat "\$c/vendor" 2>/dev/null)" = "0x1002" ]; then
+            [ -w "\$c/pp_od_clk_voltage" ] && printf "r\\n" > "\$c/pp_od_clk_voltage" 2>/dev/null
+            [ -w "\$c/pp_od_clk_voltage" ] && printf "c\\n" > "\$c/pp_od_clk_voltage" 2>/dev/null
+            [ -w "\$c/power_dpm_force_performance_level" ] && printf "auto" > "\$c/power_dpm_force_performance_level" 2>/dev/null
+        fi
+    done
+elif [ "\$1" = "post" ]; then
+    (
+        i=0
+        while [ "\$i" -lt 50 ]; do
+            gpu_ok=0
+            for c in /sys/class/drm/card*/device; do
+                if [ "\$(cat "\$c/vendor" 2>/dev/null)" = "0x1002" ] && cat "\$c/pp_od_clk_voltage" >/dev/null 2>&1; then
+                    gpu_ok=1
+                    break
+                fi
+            done
+            if [ "\$gpu_ok" -eq 1 ] && [ -w /sys/firmware/acpi/platform_profile ]; then
+                break
+            fi
+            sleep 0.2
+            i=\$((i + 1))
+        done
+        /usr/bin/python3 $ALLY_SCRIPT boot
+    ) &
 fi
 EOF
 sudo chmod +x /etc/systemd/system-sleep/ally-native-control
-
-echo "85" ; echo "# $(msg 'Configurando puente de Modo Juego (Steam CEF)...' 'Configuring Game Mode bridge (Steam CEF)...')"
-# 7. Instalar dependencia python-websockets
-if ! python3 -c "import websockets" 2>/dev/null; then
-    if command -v pacman &>/dev/null; then
-        sudo pacman -S --noconfirm --needed python-websockets 2>/dev/null || true
-    elif command -v dnf &>/dev/null; then
-        sudo dnf install -y python3-websockets 2>/dev/null || true
-    fi
-    python3 -m pip install --user --break-system-packages websockets 2>/dev/null || true
-fi
 
 # 8. Habilitar depuración remota CEF oficial en Steam
 mkdir -p "$HOME/.local/share/Steam"

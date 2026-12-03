@@ -23,6 +23,12 @@ PlasmoidItem {
     property bool tdpBoost: false
     property int tdpWatts: Plasmoid.configuration.tdpWatts
     property bool cpuBoost: Plasmoid.configuration.cpuBoost
+    property bool smtSoporta: true
+    property bool smtActivo: true
+    property bool gpuManual: false
+    property int gpuMaxMhz: 1800
+    property int gpuMinHw: 800
+    property int gpuMaxHw: 2700
     property bool cuidadoBateria: Plasmoid.configuration.cuidadoBateria
     property string apuWatts: "0.0"
     property int ultimoPctCurva: -1
@@ -154,74 +160,72 @@ PlasmoidItem {
                         Object.assign(info, info.perfiles_modo.desktop)
                     }
                     if (info.modelo) root.tituloConsola = info.modelo
-                        if (info.soporta_rgb !== undefined) {
-                            root.soportaRgb = Boolean(info.soporta_rgb)
-                            if (!root.soportaRgb && root.tabActual === 2) {
-                                root.tabActual = 0
+                    if (info.soporta_rgb !== undefined) {
+                        root.soportaRgb = Boolean(info.soporta_rgb)
+                        if (!root.soportaRgb && root.tabActual === 2) {
+                            root.tabActual = 0
+                        }
+                    }
+                    root.cpuRpm = info.cpu_rpm || 0
+                    root.gpuRpm = info.gpu_rpm || 0
+                    root.cpuTemp = info.temp || 0
+                    root.apuWatts = info.watts || "0.0"
+                    if (info.bat_pct !== undefined) root.batPct = info.bat_pct
+                    if (info.bat_watts !== undefined) root.batWatts = info.bat_watts
+                    if (info.bat_tiempo !== undefined) root.batTiempo = info.bat_tiempo
+                    if (!root.bloqueadoSync) {
+                        if (info.tdp !== undefined) root.tdpWatts = info.tdp
+                        if (info.tdp_manual !== undefined) root.tdpManual = info.tdp_manual
+                        if (info.perfil !== undefined) {
+                            var pSys = parseInt(info.perfil)
+                            root.ultimoPerfilKernel = pSys
+                            root.perfilEnergia = pSys
+                        }
+                        if (!root.tdpManual) root.tdpWatts = (root.perfilEnergia === 0) ? 13 : (root.perfilEnergia === 1 ? 17 : (root.acConectado ? 30 : 25))
+                        if (info.tdp_boost !== undefined) root.tdpBoost = info.tdp_boost
+                        if (info.boost !== undefined) root.cpuBoost = info.boost
+                        if (info.bateria_80 !== undefined) root.cuidadoBateria = info.bateria_80
+                        if (info.curva && info.curva.length === 8) {
+                            root.curvaPuntos = info.curva.slice()
+                            root.curvaActualizada()
+                        }
+                        if (info.modo_fan !== undefined) {
+                            root.modoActual = (info.modo_fan === "auto") ? 0 : (info.modo_fan === "manual" ? 1 : 2)
+                        }
+                        if (info.vincular_fans !== undefined) root.vincularFans = info.vincular_fans
+                        if (info.fan_pct !== undefined) root.velAmbos = info.fan_pct
+                        if (info.cpu_pct !== undefined) root.velCpu = info.cpu_pct
+                        if (info.gpu_pct !== undefined) root.velGpu = info.gpu_pct
+                        if (info.rgb_modo !== undefined) root.rgbModo = info.rgb_modo
+                        if (info.rgb && info.rgb.length === 3) {
+                            root.rgbR = info.rgb[0]; root.rgbG = info.rgb[1]; root.rgbB = info.rgb[2]
+                        }
+                        if (info.rgb_brillo !== undefined) root.rgbBrillo = info.rgb_brillo
+                        if (info.rgb_vel !== undefined) root.rgbVel = info.rgb_vel
+                        if (info.sync_modos !== undefined) root.syncModos = info.sync_modos
+                        if (info.smt !== undefined) root.smtActivo = info.smt
+                        if (info.gpu_manual !== undefined) root.gpuManual = info.gpu_manual
+                        if (info.gpu_max !== undefined) root.gpuMaxMhz = info.gpu_max
+
+                    }
+                    if (info.smt_soporta !== undefined) root.smtSoporta = info.smt_soporta
+                    if (info.gpu_min_mhz !== undefined) root.gpuMinHw = info.gpu_min_mhz
+                    if (info.gpu_max_mhz !== undefined) root.gpuMaxHw = info.gpu_max_mhz
+                    if (info.ac_conectado !== undefined) {
+                        let cambioAc = (root.acConectado !== info.ac_conectado)
+                        root.acConectado = info.ac_conectado
+                        if (!root.acConectado && root.tdpWatts > 25) {
+                            root.tdpWatts = 25
+                        }
+                        if (cambioAc) {
+                            if (!root.tdpManual && root.perfilEnergia === 2) {
+                                root.tdpWatts = root.acConectado ? 30 : 25
+                                ejecutarComando("perfil 2")
+                            } else {
+                                ejecutarComando("estado")
                             }
                         }
-                        root.cpuRpm = info.cpu_rpm || 0
-                        root.gpuRpm = info.gpu_rpm || 0
-                        root.cpuTemp = info.temp || 0
-                        root.apuWatts = info.watts || "0.0"
-                        if (info.bat_pct !== undefined) root.batPct = info.bat_pct
-                            if (info.bat_watts !== undefined) root.batWatts = info.bat_watts
-                                if (info.bat_tiempo !== undefined) root.batTiempo = info.bat_tiempo
-                                    if (!root.bloqueadoSync) {
-                                        if (info.tdp !== undefined) root.tdpWatts = info.tdp
-                                            if (info.tdp_manual !== undefined) root.tdpManual = info.tdp_manual
-                                                if (info.perfil !== undefined) {
-                                                    var pSys = parseInt(info.perfil)
-                                                    var pUi = pSys
-                                                    if ((root.ultimoPerfilKernel !== -1 && pUi !== root.ultimoPerfilKernel) || (root.tdpManual && pSys !== 2)) {
-                                                        root.tdpManual = false
-                                                        root.tdpBoost = false
-                                                        pausarSync()
-                                                        ejecutarComando("perfil " + pSys)
-                                                    }
-                                                    root.ultimoPerfilKernel = pUi
-                                                    root.perfilEnergia = pUi
-                                                }
-
-                                                if (!root.tdpManual) root.tdpWatts = (root.perfilEnergia === 0) ? 13 : (root.perfilEnergia === 1 ? 17 : (root.acConectado ? 30 : 25))
-                                                    if (info.tdp_boost !== undefined) root.tdpBoost = info.tdp_boost
-                                                        if (info.boost !== undefined) root.cpuBoost = info.boost
-                                                            if (info.bateria_80 !== undefined) root.cuidadoBateria = info.bateria_80
-                                                                if (info.curva && info.curva.length === 8) {
-                                                                    root.curvaPuntos = info.curva.slice()
-                                                                    root.curvaActualizada()
-                                                                }
-                                                                if (info.modo_fan !== undefined) {
-                                                                    root.modoActual = (info.modo_fan === "auto") ? 0 : (info.modo_fan === "manual" ? 1 : 2)
-                                                                }
-                                                                if (info.vincular_fans !== undefined) root.vincularFans = info.vincular_fans
-                                                                    if (info.fan_pct !== undefined) root.velAmbos = info.fan_pct
-                                                                        if (info.cpu_pct !== undefined) root.velCpu = info.cpu_pct
-                                                                            if (info.gpu_pct !== undefined) root.velGpu = info.gpu_pct
-                                                                                if (info.rgb_modo !== undefined) root.rgbModo = info.rgb_modo
-                                                                                    if (info.rgb && info.rgb.length === 3) {
-                                                                                        root.rgbR = info.rgb[0]; root.rgbG = info.rgb[1]; root.rgbB = info.rgb[2]
-                                                                                    }
-                                                                                    if (info.rgb_brillo !== undefined) root.rgbBrillo = info.rgb_brillo
-                                                                                        if (info.rgb_vel !== undefined) root.rgbVel = info.rgb_vel
-                                                                                            if (info.sync_modos !== undefined) root.syncModos = info.sync_modos
-                                    }
-
-                                    if (info.ac_conectado !== undefined) {
-                                        let cambioAc = (root.acConectado !== info.ac_conectado)
-                                        root.acConectado = info.ac_conectado
-                                        if (!root.acConectado && root.tdpWatts > 25) {
-                                            root.tdpWatts = 25
-                                        }
-                                        if (cambioAc) {
-                                            if (!root.tdpManual && root.perfilEnergia === 2) {
-                                                root.tdpWatts = root.acConectado ? 30 : 25
-                                                ejecutarComando("perfil 2")
-                                            } else {
-                                                ejecutarComando("estado")
-                                            }
-                                        }
-                                    }
+                    }
                 } catch (e) {
                     console.warn("AllyNativeControl error:", e)
                 }
@@ -294,7 +298,7 @@ PlasmoidItem {
         // Tamaño compacto dinámico según el modo elegido
         Layout.minimumWidth: Kirigami.Units.gridUnit * 18
         Layout.preferredWidth: Kirigami.Units.gridUnit * 19
-        Layout.minimumHeight: root.tabActual === 0 ? Kirigami.Units.gridUnit * 20.7 :
+        Layout.minimumHeight: root.tabActual === 0 ? Kirigami.Units.gridUnit * 26.2 :
         ((root.tabActual === 2 && root.soportaRgb) ? (root.rgbModo === "fijo" ? Kirigami.Units.gridUnit * 21.7 : Kirigami.Units.gridUnit * 15.7) :
         (root.modoActual === 0 ? Kirigami.Units.gridUnit * 12.7 :
         (root.modoActual === 1 ? Kirigami.Units.gridUnit * 18.7 : Kirigami.Units.gridUnit * 22.7)))
@@ -487,20 +491,46 @@ PlasmoidItem {
                     opacity: !root.tdpManual ? 1.0 : 0.55
                     PlasmaComponents.Label { text: t("power_profile"); font.pointSize: 9; Layout.fillWidth: true }
                     PlasmaComponents.ComboBox {
+                        id: comboPerfil
                         font.pointSize: 8
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 8.5
-                        model: root.tdpManual ? [t("manual_custom")] : [t("quiet") + " (13W)", t("balanced") + " (17W)", root.acConectado ? (t("performance") + " (30W)") : (t("performance") + " (25W)")]
-                        currentIndex: root.tdpManual ? 0 : root.perfilEnergia
-                        onModelChanged: currentIndex = root.tdpManual ? 0 : root.perfilEnergia
+                        textRole: "texto"
+                        displayText: root.tdpManual
+                        ? t("manual_custom")
+                        : (root.perfilEnergia === 0
+                        ? (t("quiet") + " (13W)")
+                        : (root.perfilEnergia === 1
+                        ? (t("balanced") + " (17W)")
+                        : (root.acConectado ? (t("performance") + " (30W)") : (t("performance") + " (25W)"))))
+                        model: ListModel {
+                            id: modeloPerfil
+                            ListElement { texto: "" }
+                            ListElement { texto: "" }
+                            ListElement { texto: "" }
+                        }
+                        function refrescarTextos() {
+                            modeloPerfil.setProperty(0, "texto", t("quiet") + " (13W)")
+                            modeloPerfil.setProperty(1, "texto", t("balanced") + " (17W)")
+                            modeloPerfil.setProperty(2, "texto", root.acConectado ? (t("performance") + " (30W)") : (t("performance") + " (25W)"))
+                            comboPerfil.currentIndex = root.perfilEnergia
+                        }
+                        Component.onCompleted: refrescarTextos()
+                        onVisibleChanged: if (visible) refrescarTextos()
+                        Connections {
+                            target: root
+                            function onPerfilEnergiaChanged() { comboPerfil.refrescarTextos() }
+                            function onTdpManualChanged() { comboPerfil.refrescarTextos() }
+                            function onAcConectadoChanged() { comboPerfil.refrescarTextos() }
+                        }
                         onActivated: (index) => {
-                            pausarSync()
-                            root.perfilEnergia = index
-                            root.ultimoPerfilKernel = index
-                            root.tdpManual = false
-                            root.tdpBoost = false
-                            root.tdpWatts = (index === 0) ? 13 : (index === 1 ? 17 : (root.acConectado ? 30 : 25))
-                            guardarConfig()
-                            ejecutarComando("perfil " + index)
+                            if (index === 3) return
+                                pausarSync()
+                                root.perfilEnergia = index
+                                root.ultimoPerfilKernel = index
+                                root.tdpManual = false
+                                root.tdpBoost = false
+                                root.tdpWatts = (index === 0) ? 13 : (index === 1 ? 17 : (root.acConectado ? 30 : 25))
+                                ejecutarComando("perfil " + index)
                         }
                     }
                 }
@@ -513,6 +543,7 @@ PlasmoidItem {
                     checked: root.tdpManual
                     onToggled: {
                         root.tdpManual = checked
+                        if (checked) root.ultimoPerfilKernel = 2
                         pausarSync()
                         guardarConfig()
                         if (checked) {
@@ -598,10 +629,23 @@ PlasmoidItem {
                 Kirigami.Separator { Layout.fillWidth: true }
 
                 PlasmaComponents.Switch {
+                    visible: root.smtSoporta
+                    text: t("smt_threads")
+                    font.pointSize: 9
+                    checked: root.smtActivo
+                    onToggled: {
+                        pausarSync()
+                        root.smtActivo = checked
+                        ejecutarComando("smt " + (checked ? "1" : "0"))
+                    }
+                }
+
+                PlasmaComponents.Switch {
                     text: "CPU Boost"
                     font.pointSize: 9
                     checked: root.cpuBoost
                     onToggled: {
+                        pausarSync()
                         root.cpuBoost = checked
                         guardarConfig()
                         ejecutarComando("boost " + (checked ? "1" : "0"))
@@ -613,13 +657,90 @@ PlasmoidItem {
                     font.pointSize: 9
                     checked: root.cuidadoBateria
                     onToggled: {
+                        pausarSync()
                         root.cuidadoBateria = checked
                         guardarConfig()
                         ejecutarComando("bateria " + (checked ? "1" : "0"))
                     }
                 }
-            }
 
+                Kirigami.Separator { Layout.fillWidth: true }
+
+                PlasmaComponents.Switch {
+                    text: t("manual_gpu_clock")
+                    font.pointSize: 9
+                    checked: root.gpuManual
+                    onToggled: {
+                        pausarSync()
+                        root.gpuManual = checked
+                        if (checked) {
+                            ejecutarComando("gpu manual " + root.gpuMaxMhz)
+                        } else {
+                            ejecutarComando("gpu auto")
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    enabled: root.gpuManual
+                    opacity: root.gpuManual ? 1.0 : 0.5
+                    spacing: 2
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        PlasmaComponents.Label { text: t("max_gpu_clock"); font.pointSize: 9; Layout.fillWidth: true }
+                        PlasmaComponents.Label { text: root.gpuMaxMhz + " MHz"; font.pointSize: 9.5; font.bold: true }
+                    }
+                    PlasmaComponents.Slider {
+                        id: sliderGpu
+                        Layout.fillWidth: true
+                        from: root.gpuMinHw; to: root.gpuMaxHw; stepSize: 100
+                        value: root.gpuMaxMhz
+                        Connections {
+                            target: root
+                            function onGpuMaxMhzChanged() {
+                                if (!sliderGpu.pressed) sliderGpu.value = root.gpuMaxMhz
+                            }
+                        }
+                        onMoved: {
+                            pausarSync()
+                            root.gpuMaxMhz = Math.round(value / 100) * 100
+                        }
+                        onPressedChanged: if (!pressed) {
+                            pausarSync()
+                            ejecutarComando("gpu manual " + root.gpuMaxMhz)
+                        }
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                        height: 18
+                        Repeater {
+                            model: Array(root.gpuMinHw, Math.round((root.gpuMinHw + (root.gpuMaxHw - root.gpuMinHw) * 0.33) / 100) * 100, Math.round((root.gpuMinHw + (root.gpuMaxHw - root.gpuMinHw) * 0.66) / 100) * 100, root.gpuMaxHw)
+                            delegate: Item {
+                                readonly property real pct: (modelData - root.gpuMinHw) / Math.max(1, root.gpuMaxHw - root.gpuMinHw)
+                                readonly property real usableW: sliderGpu.availableWidth - sliderGpu.handle.width
+                                x: sliderGpu.leftPadding + (sliderGpu.handle.width / 2) + (pct * usableW) - (width / 2)
+                                width: 32
+                                height: 18
+                                Rectangle {
+                                    width: 2; height: 4; radius: 1
+                                    color: root.gpuMaxMhz >= modelData ? "#3daee9" : Qt.rgba(1, 1, 1, 0.3)
+                                    anchors.top: parent.top
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
+                                PlasmaComponents.Label {
+                                    text: modelData + ""
+                                    font.pointSize: 7
+                                    opacity: 0.75
+                                    anchors.bottom: parent.bottom
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             // SECCION VENTILADORES
             ColumnLayout {
                 Layout.fillWidth: true

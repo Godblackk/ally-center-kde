@@ -63,7 +63,10 @@ var STRINGS = {
         speed: "Velocidad",
         slow: "Lenta",
         medium: "Media",
-        fast: "Rápida"
+        fast: "Rápida",
+        smt_threads: "SMT (Multihilo)",
+        manual_gpu_clock: "Frecuencia GPU Manual",
+        max_gpu_clock: "Frecuencia Máx. GPU"
     },
     en: {
         sync_on: "Sync ON",
@@ -127,7 +130,10 @@ var STRINGS = {
         speed: "Speed",
         slow: "Slow",
         medium: "Medium",
-        fast: "Fast"
+        fast: "Fast",
+        smt_threads: "SMT (Multithreading)",
+        manual_gpu_clock: "Manual GPU Clock",
+        max_gpu_clock: "Max GPU Clock"
     },
     pt: {
         sync_on: "Sync ON",
@@ -191,7 +197,10 @@ var STRINGS = {
         speed: "Velocidade",
         slow: "Lenta",
         medium: "Média",
-        fast: "Rápida"
+        fast: "Rápida",
+        smt_threads: "SMT (Multithreading)",
+        manual_gpu_clock: "Frequência GPU Manual",
+        max_gpu_clock: "Frequência Máx. GPU"
     },
     fr: {
         sync_on: "Sync ON",
@@ -255,7 +264,10 @@ var STRINGS = {
         speed: "Vitesse",
         slow: "Lente",
         medium: "Moyenne",
-        fast: "Rapide"
+        fast: "Rapide",
+        smt_threads: "SMT (Multithreading)",
+        manual_gpu_clock: "Fréquence GPU Manuelle",
+        max_gpu_clock: "Fréquence Max. GPU"
     },
     de: {
         sync_on: "Sync ON",
@@ -319,7 +331,10 @@ var STRINGS = {
         speed: "Geschwindigkeit",
         slow: "Langsam",
         medium: "Mittel",
-        fast: "Schnell"
+        fast: "Schnell",
+        smt_threads: "SMT (Multithreading)",
+        manual_gpu_clock: "Manueller GPU-Takt",
+        max_gpu_clock: "Max. GPU-Takt"
     },
     ja: {
         sync_on: "Sync ON",
@@ -383,7 +398,10 @@ var STRINGS = {
         speed: "速度",
         slow: "低速",
         medium: "中速",
-        fast: "高速"
+        fast: "高速",
+        smt_threads: "SMT (マルチスレッド)",
+        manual_gpu_clock: "手動GPUクロック",
+        max_gpu_clock: "最大GPUクロック"
     },
     zh: {
         sync_on: "Sync ON",
@@ -447,7 +465,10 @@ var STRINGS = {
         speed: "速度",
         slow: "慢速",
         medium: "中速",
-        fast: "快速"
+        fast: "快速",
+        smt_threads: "SMT (多线程)",
+        manual_gpu_clock: "手动 GPU 频率",
+        max_gpu_clock: "最大 GPU 频率"
     }
 };
 

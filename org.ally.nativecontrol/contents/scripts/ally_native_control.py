@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import time
+import shutil
 
 CONFIG_SISTEMA = "/etc/ally-native-control.json"
 RUN_DIR = "/run/ally-native-control"
@@ -19,9 +20,11 @@ CACHE_RGB_FILE = f"{RUN_DIR}/ally_rgb_cache"
 MODO_ACTUAL = "desktop"
 CLAVES_PERFIL = (
     "curva", "tdp_manual", "tdp", "tdp_boost", "perfil", "boost",
-    "bateria_80", "rgb_modo", "rgb", "rgb_brillo", "rgb_vel",
+    "bateria_80", "smt", "gpu_manual", "gpu_max",
+    "rgb_modo", "rgb", "rgb_brillo", "rgb_vel",
     "modo_fan", "fan_pct", "vincular_fans", "cpu_pct", "gpu_pct"
 )
+
 
 
 def detectar_hardware():
@@ -160,13 +163,26 @@ def leer_estado():
     except Exception:
         pass
 
+    try:
+        with open("/sys/devices/system/cpu/smt/control", "r") as f:
+            smt_val = f.read().strip()
+            datos["smt_soporta"] = (smt_val != "notsupported")
+            datos["smt"] = (smt_val == "on")
+    except Exception:
+        datos["smt_soporta"] = False
+
+    min_g, max_g = leer_rango_gpu()
+    datos["gpu_min_mhz"] = min_g
+    datos["gpu_max_mhz"] = max_g
+
+
     if os.path.exists(CONFIG_SISTEMA):
         try:
             cfg = cargar_estado_sistema()
             sync = cfg.get("sync_modos", True)
             datos["sync_modos"] = sync
             fuente = cfg if sync else cfg["perfiles_modo"]["desktop"]
-            for k in ("curva", "modo_fan", "tdp_manual", "tdp", "tdp_boost", "perfil", "boost", "bateria_80", "rgb_modo", "rgb", "rgb_brillo", "rgb_vel", "fan_pct", "vincular_fans", "cpu_pct", "gpu_pct"):
+            for k in ("curva", "modo_fan", "tdp_manual", "tdp", "tdp_boost", "perfil", "boost", "bateria_80", "rgb_modo", "rgb", "rgb_brillo", "rgb_vel", "fan_pct", "vincular_fans", "cpu_pct", "gpu_pct", "smt", "gpu_manual", "gpu_max"):
                 if k in fuente:
                     datos[k] = fuente[k]
             if "tdp" in datos:
@@ -234,6 +250,7 @@ def ajustar_tdp(watts, boost_pico=None):
         except Exception:
             boost_pico = False
     usar_pico = bool(boost_pico) and (w >= 25)
+    aplicar_perfil_energia("performance")
     base = "/sys/class/firmware-attributes/asus-armoury/attributes"
     for attr in ("ppt_pl1_spl", "ppt_pl2_sppt", "ppt_pl3_fppt"):
         dir_attr = os.path.join(base, attr)
@@ -256,6 +273,30 @@ def ajustar_tdp(watts, boost_pico=None):
     guardar_estado_sistema("tdp", w_configurado)
     guardar_estado_sistema("tdp_manual", True)
     guardar_estado_sistema("tdp_boost", bool(boost_pico) and (w_configurado >= 25))
+    guardar_estado_sistema("perfil", 2)
+
+
+
+def aplicar_perfil_energia(perfil_kernel):
+    equivalencia_demon = {
+        "low-power": "power-saver",
+        "balanced": "balanced",
+        "performance": "performance",
+    }
+    perfil_demon = equivalencia_demon.get(perfil_kernel)
+    if perfil_demon and shutil.which("powerprofilesctl"):
+        try:
+            subprocess.run(["powerprofilesctl", "set", perfil_demon],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1.5)
+        except Exception:
+            pass
+    ruta_perfil = "/sys/firmware/acpi/platform_profile"
+    if os.path.exists(ruta_perfil):
+        try:
+            with open(ruta_perfil, "w") as archivo:
+                archivo.write(perfil_kernel)
+        except Exception:
+            pass
 
 
 def ajustar_boost(activo):
@@ -278,6 +319,87 @@ def ajustar_bateria(limite_80):
         except Exception:
             pass
     guardar_estado_sistema("bateria_80", limite_80 == "1")
+
+
+def buscar_nodo_gpu():
+    for card in sorted(glob.glob("/sys/class/drm/card*/device")):
+        try:
+            with open(os.path.join(card, "vendor"), "r") as f:
+                if f.read().strip() == "0x1002":
+                    return card
+        except Exception:
+            pass
+    return None
+
+
+def leer_rango_gpu():
+    nodo = buscar_nodo_gpu()
+    if not nodo:
+        return 800, 2700
+    ruta_od = os.path.join(nodo, "pp_od_clk_voltage")
+    min_mhz, max_mhz = 800, 2700
+    try:
+        with open(ruta_od, "r") as f:
+            en_rango = False
+            for linea in f:
+                s = linea.strip()
+                if s.startswith("OD_RANGE:"):
+                    en_rango = True
+                elif en_rango and s.startswith("SCLK:"):
+                    partes = s.replace("MHz", "").split()
+                    min_mhz = int(partes[1])
+                    max_mhz = int(partes[2])
+                    break
+    except Exception:
+        pass
+    return min_mhz, max_mhz
+
+
+def ajustar_smt(activo):
+    ruta = "/sys/devices/system/cpu/smt/control"
+    if os.path.exists(ruta):
+        try:
+            with open(ruta, "r") as f:
+                if f.read().strip() == "notsupported":
+                    return
+            with open(ruta, "w") as f:
+                f.write("on" if activo == "1" else "off")
+        except Exception:
+            pass
+    guardar_estado_sistema("smt", activo == "1")
+
+
+def ajustar_gpu(manual, mhz=None):
+    nodo = buscar_nodo_gpu()
+    min_g, max_g = leer_rango_gpu()
+    mhz_limpio = max(min_g, min(max_g, int(mhz))) if mhz is not None else max_g
+    if nodo:
+        ruta_dpm = os.path.join(nodo, "power_dpm_force_performance_level")
+        ruta_od = os.path.join(nodo, "pp_od_clk_voltage")
+        try:
+            if not manual:
+                if os.path.exists(ruta_od):
+                    with open(ruta_od, "w") as f:
+                        f.write("r\n")
+                    with open(ruta_od, "w") as f:
+                        f.write("c\n")
+                if os.path.exists(ruta_dpm):
+                    with open(ruta_dpm, "w") as f:
+                        f.write("auto")
+            else:
+                if os.path.exists(ruta_dpm):
+                    with open(ruta_dpm, "w") as f:
+                        f.write("manual")
+                if os.path.exists(ruta_od):
+                    with open(ruta_od, "w") as f:
+                        f.write(f"s 1 {mhz_limpio}\n")
+                    with open(ruta_od, "w") as f:
+                        f.write("c\n")
+        except Exception:
+            pass
+    guardar_estado_sistema("gpu_manual", bool(manual))
+    if mhz is not None:
+        guardar_estado_sistema("gpu_max", mhz_limpio)
 
 
 def cargador_conectado():
@@ -303,14 +425,7 @@ def ajustar_perfil(indice):
         (30, 35, 45) if en_ac else (25, 30, 35)       # 2: Rendimiento (Turbo 30W AC / 25W Bat)
     )
 
-    ruta = "/sys/firmware/acpi/platform_profile"
-    if os.path.exists(ruta):
-        try:
-            with open(ruta, "w") as f:
-                f.write(nombres[idx])
-        except Exception:
-            pass
-
+    aplicar_perfil_energia(nombres[idx])
     spl, sppt, fppt = limites_asus[idx]
     base = "/sys/class/firmware-attributes/asus-armoury/attributes"
     for attr, val in (("ppt_pl1_spl", spl), ("ppt_pl2_sppt", sppt), ("ppt_pl3_fppt", fppt)):
@@ -324,6 +439,8 @@ def ajustar_perfil(indice):
                 pass
     guardar_estado_sistema("perfil", idx)
     guardar_estado_sistema("tdp_manual", False)
+    guardar_estado_sistema("tdp", spl)
+
 
 
 def cargar_estado_sistema():
@@ -551,6 +668,13 @@ def restaurar_boot():
         ajustar_boost("1" if estado["boost"] else "0")
     if "bateria_80" in estado:
         ajustar_bateria("1" if estado["bateria_80"] else "0")
+    if "smt" in estado:
+        ajustar_smt("1" if estado["smt"] else "0")
+    if estado.get("gpu_manual"):
+        ajustar_gpu(True, estado.get("gpu_max"))
+    else:
+        ajustar_gpu(False, estado.get("gpu_max"))
+
 
     carpeta_curva = buscar_hwmon("asus_custom_fan_curve")
     if carpeta_curva:
@@ -642,6 +766,16 @@ if __name__ == "__main__":
         sys.exit(0)
     elif comando == "bateria" and args:
         ajustar_bateria(args.pop(0))
+        sys.exit(0)
+    elif comando == "smt" and args:
+        ajustar_smt(args.pop(0))
+        sys.exit(0)
+    elif comando == "gpu" and args:
+        modo_g = args.pop(0)
+        if modo_g == "auto":
+            ajustar_gpu(False)
+        elif args:
+            ajustar_gpu(True, args.pop(0))
         sys.exit(0)
     elif comando == "boot":
         restaurar_boot()

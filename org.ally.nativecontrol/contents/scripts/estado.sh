@@ -41,6 +41,8 @@ cpu_rpm=0
 gpu_rpm=0
 temp=0
 watts="0.0"
+gpu_min_mhz=800
+gpu_max_mhz=2700
 
 for h in /sys/class/hwmon/hwmon*; do
     [ -r "$h/name" ] || continue
@@ -75,6 +77,14 @@ for h in /sys/class/hwmon/hwmon*; do
                 read -r uw < "$p_file"
                 watts=$(awk -v u="$uw" 'BEGIN { printf "%.1f", u / 1000000.0 }')
             fi
+
+            if [ -r "$h/device/pp_od_clk_voltage" ]; then
+                sclk_rng=$(awk '/^OD_RANGE:/{f=1;next} f && /^SCLK:/{gsub(/[Mm][Hh][Zz]/,""); print $2, $3; exit}' "$h/device/pp_od_clk_voltage")
+                if [ -n "$sclk_rng" ]; then
+                    gpu_min_mhz=${sclk_rng% *}
+                    gpu_max_mhz=${sclk_rng#* }
+                fi
+            fi
             ;;
     esac
 done
@@ -82,11 +92,11 @@ done
 # 4. Perfil de energía activo (power-profiles-daemon + platform_profile)
 perfil_json=""
 p_str=""
-if [ -r /var/lib/power-profiles-daemon/state.ini ]; then
-    p_str=$(sed -n 's/^Profile=//p' /var/lib/power-profiles-daemon/state.ini)
-fi
-if [ -z "$p_str" ] && [ -r /sys/firmware/acpi/platform_profile ]; then
+if [ -r /sys/firmware/acpi/platform_profile ]; then
     read -r p_str < /sys/firmware/acpi/platform_profile
+fi
+if [ -z "$p_str" ] && [ -r /var/lib/power-profiles-daemon/state.ini ]; then
+    p_str=$(sed -n 's/^Profile=//p' /var/lib/power-profiles-daemon/state.ini)
 fi
 case "$p_str" in
     low-power|quiet|power-saver) perfil_json=', "perfil": 0' ;;
@@ -129,6 +139,20 @@ if [ -r "$bat_path" ]; then
     fi
 fi
 
+# 7b. SMT (Multihilo)
+smt_json=', "smt_soporta": false'
+if [ -r /sys/devices/system/cpu/smt/control ]; then
+    read -r smt_val < /sys/devices/system/cpu/smt/control
+    if [ "$smt_val" != "notsupported" ]; then
+        if [ "$smt_val" = "on" ]; then
+            smt_json=', "smt_soporta": true, "smt": true'
+        else
+            smt_json=', "smt_soporta": true, "smt": false'
+        fi
+    fi
+fi
+
+
 # 8. Estado persistente desde /etc/ally-native-control.json (curva, modo_fan, tdp_boost, rgb)
 extra_json=""
 if [ -r /etc/ally-native-control.json ]; then
@@ -167,6 +191,7 @@ if [ -d /sys/class/power_supply/BAT0 ]; then
 fi
 
 # Salida JSON completa (hardware en vivo + configuración guardada)
-printf '{"modelo": "%s", "soporta_rgb": %s, "cpu_rpm": %d, "gpu_rpm": %d, "temp": %d, "watts": "%s", "ac_conectado": %s, "bat_pct": %d, "bat_watts": "%s", "bat_tiempo": "%s"%s%s%s%s%s}\n' \
-    "$modelo" "$soporta_rgb" "$cpu_rpm" "$gpu_rpm" "$temp" "$watts" "$ac_conectado" "$bat_pct" "$bat_watts" "$bat_tiempo" \
-    "$extra_json" "$perfil_json" "$tdp_json" "$boost_json" "$bat_json"
+printf '{"modelo": "%s", "soporta_rgb": %s, "cpu_rpm": %d, "gpu_rpm": %d, "temp": %d, "watts": "%s", "ac_conectado": %s, "bat_pct": %d, "bat_watts": "%s", "bat_tiempo": "%s", "gpu_min_mhz": %d, "gpu_max_mhz": %d%s%s%s%s%s%s}\n' \
+    "$modelo" "$soporta_rgb" "$cpu_rpm" "$gpu_rpm" "$temp" "$watts" "$ac_conectado" "$bat_pct" "$bat_watts" "$bat_tiempo" "$gpu_min_mhz" "$gpu_max_mhz" \
+    "$extra_json" "$perfil_json" "$tdp_json" "$boost_json" "$bat_json" "$smt_json"
+
