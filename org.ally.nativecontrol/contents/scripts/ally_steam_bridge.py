@@ -829,6 +829,7 @@ JS_INJECT = """
         };
 
         let nodoSeleccionado = 0;
+
         function dibujarGraficaCurva() {
             if (!svgCurva) return;
             const pts = (Array.isArray(estado.curva) && estado.curva.length === 8) ? estado.curva : CURVA_DEF;
@@ -865,9 +866,35 @@ JS_INJECT = """
             for (let i = 0; i < 8; i++) {
                 const cx = coordX(i), cy = coordY(pts[i]);
                 const activo = tieneFoco && (i === nodoSeleccionado);
-                svg += `<circle cx="${cx}" cy="${cy}" r="${activo ? 8 : 6.5}" fill="#ffffff" stroke="${activo ? "#ff9800" : "#3daee9"}" stroke-width="${activo ? 2.8 : 2.2}"/>`;
+                svg += `<circle cx="${cx}" cy="${cy}" r="${activo ? 8 : 6.5}" fill="${activo ? "#3daee9" : "#ffffff"}" stroke="${activo ? "#ff9800" : "#3daee9"}" stroke-width="${activo ? 2.8 : 2.2}"/>`;
             }
+
             svgCurva.innerHTML = svg;
+
+            const box = svgCurva.parentElement;
+            if (box) {
+                box.style.position = "relative";
+                let badge = document.getElementById("ally-curva-badge");
+                if (!badge) {
+                    badge = document.createElement("div");
+                    badge.id = "ally-curva-badge";
+                    badge.style.cssText = "position:absolute;transform:translateX(-50%);background:#3daee9;color:#ffffff;font-size:10.5px;font-weight:800;line-height:1;padding:3px 6px;border-radius:4px;pointer-events:none;box-shadow:0 2px 5px rgba(0,0,0,0.45);z-index:5;";
+                    box.appendChild(badge);
+                }
+                if (tieneFoco) {
+                    const vb = svgCurva.viewBox.baseVal;
+                    const vbW = (vb && vb.width) ? vb.width : 300;
+                    const vbH = (vb && vb.height) ? vb.height : 160;
+                    const cx = coordX(nodoSeleccionado), cy = coordY(pts[nodoSeleccionado]);
+                    const esAlto = pts[nodoSeleccionado] >= 80;
+                    badge.textContent = `${pts[nodoSeleccionado]}%`;
+                    badge.style.left = `${(cx / vbW) * 100}%`;
+                    badge.style.top = esAlto ? `calc(${(cy / vbH) * 100}% + 10px)` : `calc(${(cy / vbH) * 100}% - 26px)`;
+                    badge.style.display = "block";
+                } else {
+                    badge.style.display = "none";
+                }
+            }
         }
         window.__allyDibujarGraficaCurva = dibujarGraficaCurva;
                 window.__allyMoverNodoGrafica = (deltaIdx, deltaPct) => {
@@ -1444,6 +1471,9 @@ JS_INJECT = """
             return Array.from(subcard.querySelectorAll("button, input[type='range'], #ally-row-curva-vista")).filter(__allyEsEditable);
         }
         const items = [];
+        const btnSync = document.getElementById("ally-btn-sync-modos");
+        if (btnSync && __allyEsEditable(btnSync)) items.push(btnSync);
+
         cont.querySelectorAll(sel).forEach(el => {
             if (!__allyEsEditable(el)) return;
             if (el.dataset && el.dataset.subcard === "1") {
@@ -1454,19 +1484,6 @@ JS_INJECT = """
             if (pSub && __allyEsEditable(pSub)) return;
             items.push(el);
         });
-        const btnSync = document.getElementById("ally-btn-sync-modos");
-        if (btnSync && __allyEsEditable(btnSync)) items.push(btnSync);
-
-        for (const el of cont.querySelectorAll(sel)) {
-            if (!__allyEsEditable(el)) continue;
-            const pSub = el.parentElement ? el.parentElement.closest("[data-subcard='1']") : null;
-            if (pSub && cont.contains(pSub)) continue;
-            if (el.dataset && el.dataset.subcard === "1") {
-                if (el.id === "ally-curva-grafica-box" || Array.from(el.querySelectorAll("button, input[type='range'], #ally-row-curva-vista")).some(__allyEsEditable)) items.push(el);
-            } else {
-                items.push(el);
-            }
-        }
         return items;
     }
 
