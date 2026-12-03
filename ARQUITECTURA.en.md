@@ -45,6 +45,9 @@ Reads `/sys/devices/virtual/dmi/id/product_name` to automatically identify the h
   * **FPPT (10-sec Boost):** `/sys/class/firmware-attributes/asus-armoury/attributes/ppt_pl3_fppt/current_value`
 * **CPU Turbo Boost:** `/sys/devices/system/cpu/cpufreq/boost` (`1` enabled, `0` disabled).
 * **Battery Care (80%):** `/sys/class/power_supply/BAT0/charge_control_end_threshold` (`80` or `100`).
+* **CPU Multi-Threading (SMT):** `/sys/devices/system/cpu/smt/control` (`on` / `off`).
+* **Max GPU Clock (iGPU):** `/sys/class/drm/card*/device/pp_od_clk_voltage` (writes upper clock cap `s 1 <MHz>` + commit `c` within dynamic range `800–2700 MHz`, or automatic reset `r` + `c`).
+
 
 ### 2.3 Thermal Fan Curves (`asus_custom_fan_curve`)
 Dynamically locates the `hwmon` node whose `name` attribute matches `asus_custom_fan_curve`:
@@ -77,6 +80,8 @@ Steam in *Big Picture / Gamescope* mode exposes a local debugging interface on `
 To prevent conflicts with SteamUI's spatial focus system (`GamepadUI`), the injected script implements its own navigation state machine:
 * **Selective event interception:** Captures controller inputs (`UP`, `DOWN`, `LEFT`, `RIGHT`, `A`, `B`, `LB`, `RB`) whenever navigation inside the Ally section is active, allowing the user to exit with `B`, with the **Steam / QAM (`...`)** buttons, or by navigating back from the first item.
 * **Level and sub-card navigation:** Allows moving across controls, smoothly adjusting sliders by holding left/right, and switching tabs with `LB` / `RB`.
+* **Interactive SVG thermal fan curve graph:** Renders the 8 temperature/speed nodes with a live thermal dot (`estado.temp`), supporting direct touch dragging or per-node gamepad editing, switchable via a persistent native selector (`localStorage`) with the slider view.
+
 
 ---
 
@@ -88,6 +93,8 @@ Every change made from the KDE plasmoid or the Steam QAM atomically updates `/et
 * Active ACPI profile, `spl`, `sppt`, `fppt` values, and `boost` / 80% battery status.
 * Fan mode (`auto`, `manual`, `curva`), `vincular_fans` state, percentages (`fan_pct`, `cpu_pct`, `gpu_pct`), and the 8 thermal curve points.
 * RGB mode (internal JSON keys: `fijo` [static], `respiracion` [breathing], `ciclo` [cycle], `arcoiris` [rainbow], and sensor-based modes `temp`, `bateria`, `hora`), `[R, G, B]` color, speed, and brightness level.
+* Additional CPU/GPU controls: `smt` toggle, `gpu_manual` flag, and `gpu_max` frequency (in MHz).
+
 
 ### 4.2 Active Services & Lightweight Telemetry
 * **`estado.sh` (POSIX Shell):** Directly reads `hwmon`, `asus-armoury`, `power_supply`, and `/etc/ally-native-control.json` nodes to return live telemetry and status in JSON format.

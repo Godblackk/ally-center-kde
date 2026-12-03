@@ -45,6 +45,9 @@ Lee `/sys/devices/virtual/dmi/id/product_name` para identificar automáticamente
   * **FPPT (Boost 10 seg):** `/sys/class/firmware-attributes/asus-armoury/attributes/ppt_pl3_fppt/current_value`
 * **CPU Turbo Boost:** `/sys/devices/system/cpu/cpufreq/boost` (`1` activo, `0` inactivo).
 * **Cuidado de Batería (80%):** `/sys/class/power_supply/BAT0/charge_control_end_threshold` (`80` o `100`).
+* **Multi-Hilo de CPU (SMT):** `/sys/devices/system/cpu/smt/control` (`on` / `off`).
+* **Frecuencia Máxima de GPU (iGPU):** `/sys/class/drm/card*/device/pp_od_clk_voltage` (escritura de límite superior `s 1 <MHz>` + confirmación `c` en rango dinámico `800–2700 MHz`, o restauración automática `r` + `c`).
+
 
 ### 2.3. Curvas Térmicas de Ventiladores (`asus_custom_fan_curve`)
 Localiza dinámicamente el nodo `hwmon` cuyo atributo `name` corresponde a `asus_custom_fan_curve`:
@@ -77,6 +80,8 @@ Steam en modo *Big Picture / Gamescope* expone una interfaz de depuración local
 Para evitar conflictos con el sistema de foco espacial de SteamUI (`GamepadUI`), el script inyectado implementa su propia máquina de estados de navegación:
 * **Interceptación selectiva de eventos:** Captura entradas de mando (`UP`, `DOWN`, `LEFT`, `RIGHT`, `A`, `B`, `LB`, `RB`) cuando la navegación dentro del bloque de Ally está activa, permitiendo salir con `B`, con los botones **Steam / QAM (`···`)** o al volver desde el primer elemento.
 * **Navegación por niveles y subtarjetas:** Permite desplazarse entre controles, ajustar sliders de forma continua manteniendo pulsada izquierda/derecha y cambiar de pestaña con `LB` / `RB`.
+* **Gráfica interactiva SVG de curva térmica:** Renderiza en tiempo real los 8 puntos de temperatura/velocidad con indicador térmico activo (`estado.temp`), permitiendo arrastrar nodos por pantalla táctil o editarlos punto por punto con el mando, alternando mediante selector nativo persistente (`localStorage`) con la vista de deslizadores.
+
 
 ---
 
@@ -88,6 +93,8 @@ Toda modificación realizada desde el plasmoid de KDE o desde el QAM de Steam ac
 * Perfil ACPI activo, valores `spl`, `sppt`, `fppt` y estado de `boost` / `bateria_80`.
 * Modo de ventilador (`auto`, `manual`, `curva`), estado `vincular_fans`, porcentajes (`fan_pct`, `cpu_pct`, `gpu_pct`) y los 8 puntos de la curva térmica.
 * Modo RGB (`fijo`, `respiracion`, `ciclo`, `arcoiris` y modos por sensor `temp`, `bateria`, `hora`), color `[R, G, B]`, velocidad y nivel de brillo.
+* Control de CPU/GPU adicional: estado de `smt`, `gpu_manual` y frecuencia `gpu_max` (en MHz).
+
 
 ### 4.2. Servicios Activos y Telemetría Ligera
 * **`estado.sh` (POSIX Shell):** Lee directamente los nodos `hwmon`, `asus-armoury`, `power_supply` y `/etc/ally-native-control.json` para devolver la telemetría y el estado en JSON.
