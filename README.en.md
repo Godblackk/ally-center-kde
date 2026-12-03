@@ -59,12 +59,12 @@
   <tr>
     <td align="center"><b>Linked Fans</b></td>
     <td align="center"><b>Dual Fans</b></td>
-    <td align="center"><b>Curve (All Together)</b></td>
+    <td></td>
   </tr>
   <tr>
     <td><img src="docs/capturas/game-venti-perfiles-unico.png" width="230"></td>
     <td><img src="docs/capturas/game-venti-perfiles-dual.png" width="230"></td>
-    <td><img src="docs/capturas/game-venti-perso-todo.png" width="230"></td>
+    <td></td>
   </tr>
   <tr>
     <td align="center"><b>RGB Effects</b></td>
@@ -154,11 +154,15 @@
   * **Quick Profiles:** Power Saver (13W), Balanced (17W), and Performance (25W / 30W plugged in).
   * **Custom Mode (Manual):** Independent adjustment of sustained power (**SPL**), short boost (**SPPT**), and maximum boost (**FPPT**) in 1W increments (from 7W to 30W).
   * **CPU Boost:** Instant toggle for *CPU Turbo Boost*.
+  * **CPU Boost:** Instant toggle for *CPU Turbo Boost*.
+  * **Multi-Threading Control (SMT):** Hot-toggle CPU logical threads (*Simultaneous Multithreading*) to optimize latency-sensitive games or save power.
+  * **Max GPU Clock (iGPU):** Automatic mode or manual upper clock limit for the integrated graphics (`pp_od_clk_voltage`, from 800 MHz to 2700 MHz in 100 MHz steps) in both Desktop and Game Mode.
+  * **Smart Mode Sync (`Synced` / `Per Mode`):** Real-time bidirectional sync of power profiles, TDP, GPU, SMT, fans, and RGB between Desktop and Game Mode, or independent settings per environment.
 * **🎮 Native Game Mode Integration (Steam CEF):**
   * Seamlessly integrated into the Quick Access Menu (QAM) inside Steam Big Picture / Game Mode.
   * Full controller navigation using either the built-in handheld controls or external gamepads.
 * **❄️ Custom Fan Curves:**
-  * Independent control for **Fan 1 (CPU)** and **Fan 2 (GPU)** using 8-point temperature/speed curves (`pwm1_auto_point*`), along with presets (Silent, Balanced, Turbo).
+  * Interactive 8-point temperature/speed curve graph (`pwm1_auto_point*`) with live thermal indicator, touch and gamepad editing, switchable slider view, and presets (Silent, Balanced, Turbo) in both Desktop and Game Mode.
 * **🌈 GPU & RGB Lighting Control:**
   * Direct control over joystick LEDs (Static, Breathing, Color Cycle, Rainbow, and Off) with color picker and brightness adjustment.
 * **🔋 Battery Health & Real-Time Monitoring:**
