@@ -24,17 +24,28 @@ def obtener_targets():
 
 
 def ejecutar_ally(args, modo="game"):
-    cmd = ["sudo", "/usr/bin/python3", SCRIPT_ALLY, "--modo", modo] + args
-    subprocess.run(cmd, capture_output=True, text=True)
+    import socket
+    sock_path = "/run/ally-native-control.sock"
+    if os.path.exists(sock_path):
+        try:
+            cli = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            cli.settimeout(2.0)
+            cli.connect(sock_path)
+            cli.sendall((json.dumps({"args": ["--modo", modo] + args}) + "\n").encode("utf-8"))
+            cli.recv(4096)
+            cli.close()
+            return
+        except Exception:
+            pass
+    subprocess.run(["/usr/bin/python3", SCRIPT_ALLY, "--modo", modo] + args, capture_output=True, text=True)
 
 
 async def ejecutar_ally_async(args, modo="game"):
     global ULTIMO_CMD_TS
     ULTIMO_CMD_TS = time.monotonic()
-    async with LOCK_HW:
-        ULTIMO_CMD_TS = time.monotonic()
-        await asyncio.to_thread(ejecutar_ally, args, modo)
-        ULTIMO_CMD_TS = time.monotonic()
+    await asyncio.to_thread(ejecutar_ally, args, modo)
+    ULTIMO_CMD_TS = time.monotonic()
+
 
 
 def leer_estado_str():
@@ -1916,95 +1927,6 @@ async def manejar_target(ws_url):
         pass
 
 
-async def vigilar_perfil_activo(modo):
-    """Intercepta cambios externos (PowerDevil, enchufar/desenchufar AC, etc.) en ambos modos y restaura la config del usuario."""
-    ruta_spl = "/sys/class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/current_value"
-    ruta_acpi = "/sys/firmware/acpi/platform_profile"
-    mapa_acpi = {0: "low-power", 1: "balanced", 2: "performance"}
-
-    while True:
-        await asyncio.sleep(1.5)
-        try:
-            if time.monotonic() - ULTIMO_CMD_TS < 3.0 or LOCK_HW.locked():
-                continue
-
-            if not os.path.exists(CONFIG_SISTEMA):
-                continue
-            if time.time() - os.path.getmtime(CONFIG_SISTEMA) < 3.0:
-                continue
-            with open(CONFIG_SISTEMA, "r") as f:
-                est = json.load(f)
-
-            # Lee la configuración correspondiente (Sync ON vs Por Modo)
-            if est.get("sync_modos", True):
-                cfg = est
-            else:
-                cfg = est.get("perfiles_modo", {}).get(modo, {})
-
-            necesita_restaurar = False
-
-            # Caso A: TDP Manual activo
-            if cfg.get("tdp_manual") and os.path.exists(ruta_spl):
-                tdp_esperado = int(cfg.get("tdp", 15))
-                with open(ruta_spl, "r") as f:
-                    tdp_kernel = int(f.read().strip())
-                if tdp_kernel != tdp_esperado:
-                    necesita_restaurar = True
-
-            # Caso B: Perfil fijo (Silencioso / Equilibrado / Turbo)
-            elif not cfg.get("tdp_manual") and os.path.exists(ruta_acpi):
-                perfil_esperado = mapa_acpi.get(int(cfg.get("perfil", 1)), "balanced")
-                with open(ruta_acpi, "r") as f:
-                    perfil_kernel = f.read().strip()
-                if perfil_kernel != perfil_esperado:
-                    necesita_restaurar = True
-
-            if necesita_restaurar and (time.monotonic() - ULTIMO_CMD_TS >= 3.0) and not LOCK_HW.locked():
-                await ejecutar_ally_async(["aplicar_modo", modo], modo)
-
-        except asyncio.CancelledError:
-            break
-        except Exception:
-            pass
-
-
-def leer_sensores_rgb(st_rgb):
-    """Lee el valor actual del sensor según el modo RGB dinámico sin abrir procesos externos."""
-    modo = st_rgb.get("rgb_modo")
-    brillo = st_rgb.get("rgb_brillo", 80)
-    if brillo <= 0 or modo not in ("temp", "bateria", "hora"):
-        return None
-
-    if modo == "hora":
-        import datetime
-        h = datetime.datetime.now().hour
-        franja = "manana" if 6 <= h < 12 else ("tarde" if 12 <= h < 19 else ("noche" if 19 <= h < 23 else "madrugada"))
-        return ("hora", franja, brillo)
-
-    if modo == "bateria":
-        try:
-            with open("/sys/class/power_supply/BAT0/capacity", "r") as f:
-                bat = int(f.read().strip())
-            return ("bateria", bat, brillo)
-        except Exception:
-            return None
-
-    if modo == "temp":
-        try:
-            for hw in os.listdir("/sys/class/hwmon"):
-                name_path = f"/sys/class/hwmon/{hw}/name"
-                temp_path = f"/sys/class/hwmon/{hw}/temp1_input"
-                if os.path.exists(name_path) and os.path.exists(temp_path):
-                    with open(name_path, "r") as fn:
-                        if fn.read().strip() in ("k10temp", "amdgpu"):
-                            with open(temp_path, "r") as ft:
-                                temp_c = int(ft.read().strip()) // 1000
-                            return ("temp", temp_c, brillo)
-        except Exception:
-            return None
-    return None
-
-
 async def bucle_principal():
     tareas_activas = {}
     entorno_anterior = None
@@ -2048,13 +1970,9 @@ async def bucle_principal():
                 ultimo_estado_rgb = None
                 tiempo_cambio_entorno = time.monotonic()
 
-                if tarea_vigilante and not tarea_vigilante.done():
-                    tarea_vigilante.cancel()
-
                 if entorno_actual == "desktop":
                     await asyncio.sleep(1.0)
                 await ejecutar_ally_async(["aplicar_modo", entorno_actual], entorno_actual)
-                tarea_vigilante = asyncio.create_task(vigilar_perfil_activo(entorno_actual))
             else:
                 gamescope_anterior = gamescope_actual
 
@@ -2064,31 +1982,6 @@ async def bucle_principal():
 
         except Exception as e:
             print(f"[ALLY-BRIDGE ERROR] {e}", flush=True)
-
-        try:
-            if os.path.exists(CONFIG_SISTEMA) and (time.monotonic() - tiempo_cambio_entorno) >= 1.2:
-                with open(CONFIG_SISTEMA, "r") as f:
-                    cfg_full = json.load(f)
-                st_rgb = cfg_full if cfg_full.get("sync_modos", True) else cfg_full.get("perfiles_modo", {}).get(entorno_actual, cfg_full)
-                lectura = leer_sensores_rgb(st_rgb)
-                if lectura is not None:
-                    modo_rgb, val_actual, brillo_rgb = lectura
-                    debe_disparar = False
-                    if ultimo_estado_rgb is None or ultimo_estado_rgb[0] != modo_rgb or ultimo_estado_rgb[2] != brillo_rgb:
-                        debe_disparar = True
-                    elif modo_rgb == "temp" and (abs(val_actual - ultimo_estado_rgb[1]) >= 2 or (val_actual >= 90 and ultimo_estado_rgb[1] < 90) or (val_actual < 88 and ultimo_estado_rgb[1] >= 88)):
-                        debe_disparar = True
-                    elif modo_rgb == "bateria" and abs(val_actual - ultimo_estado_rgb[1]) >= 3:
-                        debe_disparar = True
-                    elif modo_rgb == "hora" and val_actual != ultimo_estado_rgb[1]:
-                        debe_disparar = True
-                    if debe_disparar:
-                        ultimo_estado_rgb = lectura
-                        asyncio.create_task(ejecutar_ally_async(["rgb_tick"], entorno_actual))
-                else:
-                    ultimo_estado_rgb = None
-        except Exception:
-            pass
 
         await asyncio.sleep(0.35 if entorno_actual == "game" else 0.4)
 

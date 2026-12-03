@@ -220,10 +220,8 @@ PlasmoidItem {
                         if (cambioAc) {
                             if (!root.tdpManual && root.perfilEnergia === 2) {
                                 root.tdpWatts = root.acConectado ? 30 : 25
-                                ejecutarComando("perfil 2")
-                            } else {
-                                ejecutarComando("estado")
                             }
+                            ejecutarComando("estado")
                         }
                     }
                 } catch (e) {
@@ -239,7 +237,7 @@ PlasmoidItem {
             let rutaSh = scriptPath.toString().replace("file://", "")
             ejecutor.connectSource("/bin/sh \"" + rutaSh + "\"")
         } else {
-            ejecutor.connectSource("sudo /usr/bin/python3 /etc/ally-native-control/ally_native_control.py --modo desktop " + args)
+            ejecutor.connectSource(" /usr/bin/python3 /etc/ally-native-control/ally_native_control.py --modo desktop " + args)
         }
     }
 

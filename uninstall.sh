@@ -79,6 +79,9 @@ echo "70" ; echo "# $(msg 'Limpiando permisos y configuraciones...' 'Cleaning up
 sudo rm -f /etc/sudoers.d/ally-native-control
 sudo rm -f /etc/ally-native-control.json
 sudo rm -rf /run/ally-native-control
+sudo rm -f /run/ally-native-control.sock
+sudo gpasswd -d "$USUARIO" allycontrol 2>/dev/null || true
+sudo groupdel allycontrol 2>/dev/null || true
 rm -f "$HOME/.config/environment.d/ally-native-control.conf"
 rm -f /tmp/ally_fast_cmd.sh
 command -v flatpak >/dev/null 2>&1 && flatpak override --user --unset-env=SDL_JOYSTICK_HIDAPI 2>/dev/null || true

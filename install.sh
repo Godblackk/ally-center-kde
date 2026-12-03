@@ -155,38 +155,30 @@ fi
 sudo chown root:root "$ALLY_CONFIG"
 sudo chmod 644 "$ALLY_CONFIG"
 
-# Configurar sudoers con validación automática mediante visudo
-SUDOERS_FILE="/etc/sudoers.d/ally-native-control"
-SUDOERS_TMP="/etc/sudoers.d/ally-native-control.tmp"
-
-echo "$USUARIO ALL=(ALL) NOPASSWD: /usr/bin/python3 $ALLY_SCRIPT *" | sudo tee "$SUDOERS_TMP" > /dev/null
-sudo chmod 440 "$SUDOERS_TMP"
-
-if sudo visudo -cf "$SUDOERS_TMP" > /dev/null 2>&1; then
-    sudo mv "$SUDOERS_TMP" "$SUDOERS_FILE"
-else
-    sudo rm -f "$SUDOERS_TMP"
-    echo "Error al validar el archivo sudoers." > "$ERROR_LOG"
-    exit 1
-fi
+# Crear grupo dedicado para acceso seguro al Unix Domain Socket (sin sudo)
+sudo groupadd -f allycontrol
+sudo usermod -aG allycontrol "$USUARIO"
+sudo rm -f /etc/sudoers.d/ally-native-control
 
 echo "70" ; echo "# $(msg 'Activando servicios de sistema y suspensión...' 'Enabling system and sleep services...')"
 # 5. Servicio de persistencia al arrancar el sistema
 printf "[Unit]
-Description=Ally Native Control - Restaurar perfil TDP y ventiladores ROG Ally
+Description=Ally Native Control Hardware Daemon
 After=multi-user.target power-profiles-daemon.service
 
 [Service]
-Type=oneshot
-ExecStartPre=/bin/sleep 8
-ExecStart=/usr/bin/python3 $ALLY_SCRIPT boot
-RemainAfterExit=yes
+Type=simple
+ExecStartPre=/bin/sleep 5
+ExecStart=/usr/bin/python3 $ALLY_SCRIPT --daemon
+Restart=always
+RestartSec=1
 
 [Install]
 WantedBy=multi-user.target
 " | sudo tee /etc/systemd/system/ally-native-control.service > /dev/null
 sudo systemctl daemon-reload
-sudo systemctl enable ally-native-control.service
+sudo systemctl enable --now ally-native-control.service
+sudo systemctl restart ally-native-control.service
 
 # 6. Hook de suspensión/hibernación con protección de GPU y vigilador activo
 sudo mkdir -p /etc/systemd/system-sleep
@@ -278,6 +270,7 @@ if [ ! -f "$ALLY_SCRIPT" ] || [ ! -d "$PLASMOID_DIR" ]; then
     exit 1
 fi
 
+
 # Actualizar icono del lanzador de instalación a ally-native-control
 for dir in "$HOME/Desktop" "$HOME/Escritorio" "$HOME/Downloads" "$HOME/Descargas"; do
     if [ -f "$dir/install_ally_native_control.desktop" ]; then
@@ -286,7 +279,13 @@ for dir in "$HOME/Desktop" "$HOME/Escritorio" "$HOME/Downloads" "$HOME/Descargas
     fi
 done
 
+NOTA_GRUPO=""
+if ! id -nG "$USUARIO" | grep -qw "allycontrol"; then
+    NOTA_GRUPO=$(msg \
+        "\n\nNota: Cierra sesión o reinicia tu equipo una vez para activar los permisos del grupo 'allycontrol'." \
+        "\n\nNote: Log out or restart your device once to activate the 'allycontrol' group permissions.")
+fi
 
-DONE_MSG=$(msg "¡Listo! Haz clic derecho en tu barra de tareas -> Añadir o gestionar widgets -> Ally Native Control." "Done! Right-click your taskbar -> Add or Manage Widgets -> Ally Native Control.")
-echo "$DONE_MSG"
-zenity --info --title="Ally Native Control" --text="$DONE_MSG" --width=380 2>/dev/null || true
+DONE_MSG="$(msg '¡Listo! Haz clic derecho en tu barra de tareas -> Añadir o gestionar widgets -> Ally Native Control.' 'Done! Right-click your taskbar -> Add or Manage Widgets -> Ally Native Control.')${NOTA_GRUPO}"
+echo -e "$DONE_MSG"
+zenity --info --title="Ally Native Control" --text="$DONE_MSG" --width=400 2>/dev/null || true

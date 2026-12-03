@@ -1,23 +1,41 @@
 #!/usr/bin/env python3
+import contextlib
 import fcntl
 import glob
+import grp
+import io
 import json
 import os
+import shutil
+import signal
+import socket
 import subprocess
 import sys
+import threading
 import time
-import shutil
 
 CONFIG_SISTEMA = "/etc/ally-native-control.json"
 RUN_DIR = "/run/ally-native-control"
 os.makedirs(RUN_DIR, mode=0o755, exist_ok=True)
-
 LOCK_FILE = f"{RUN_DIR}/ally_native_control.lock"
 CACHE_TRAMO_FILE = f"{RUN_DIR}/ally_temp_tramo"
 CACHE_TICK_FILE = f"{RUN_DIR}/ally_rgb_tick_cache"
 CACHE_RGB_FILE = f"{RUN_DIR}/ally_rgb_cache"
-
 MODO_ACTUAL = "desktop"
+
+SOCKET_PATH = "/run/ally-native-control.sock"
+GRACIA_MANUAL_SEG = 3.0
+CMD_LOCK = threading.Lock()
+ULTIMA_ACCION_MANUAL = 0.0
+DEMONIO_ACTIVO = True
+
+COMANDOS_VALIDOS = {
+    "estado", "perfil", "tdp", "boost", "bateria", "smt", "gpu",
+    "guardar_curva", "curva", "auto", "ambos", "cpu_fan", "gpu_fan",
+    "rgb", "rgb_live", "rgb_tick", "sync_modos", "aplicar_modo",
+    "boot", "ayuda"
+}
+
 CLAVES_PERFIL = (
     "curva", "tdp_manual", "tdp", "tdp_boost", "perfil", "boost",
     "bateria_80", "smt", "gpu_manual", "gpu_max",
@@ -705,18 +723,211 @@ def restaurar_boot():
         escribir_led_rgb(rc, gc, bc, brillo_rgb if activo_rgb else 0, modo_hw=m_hw if activo_rgb else 0, vel=v_hw)
 
 
-if __name__ == "__main__":
+def registrar_actividad_manual():
+    global ULTIMA_ACCION_MANUAL
+    ULTIMA_ACCION_MANUAL = time.monotonic()
+
+def validar_argumentos_cli(argv):
+    i = 0
+    cmd_encontrado = None
+    while i < len(argv):
+        if argv[i] == "--modo":
+            if i + 1 >= len(argv) or argv[i + 1] not in ("desktop", "game"):
+                return False, "Modo invalido"
+            i += 2
+            continue
+        if cmd_encontrado is None:
+            cmd_encontrado = argv[i]
+            if cmd_encontrado not in COMANDOS_VALIDOS:
+                return False, f"Comando no permitido: {cmd_encontrado}"
+        i += 1
+    if not cmd_encontrado:
+        return False, "Falta comando"
+    return True, ""
+
+
+def vigilar_hardware():
+    ac_prev = cargador_conectado()
+    while DEMONIO_ACTIVO:
+        time.sleep(1.0)
+        if time.monotonic() - ULTIMA_ACCION_MANUAL < GRACIA_MANUAL_SEG:
+            continue
+        if not CMD_LOCK.acquire(blocking=False):
+            continue
+        try:
+            est = cargar_estado_sistema()
+            st = est if est.get("sync_modos", True) else est["perfiles_modo"].get(MODO_ACTUAL, est)
+            ac_actual = cargador_conectado()
+            if soporta_rgb():
+                m = st.get("rgb_modo", "fijo")
+                br = int(st.get("rgb_brillo", 80))
+                if st.get("rgb_activo", True) and m in ("bateria", "temp", "hora") and br > 0:
+                    rgb_b = st.get("rgb", [0, 210, 255])
+                    rc, gc, bc = calcular_color_dinamico(m, rgb_b[0], rgb_b[1], rgb_b[2])
+                    m_hw, v_hw = resolver_modo_vel(m, st.get("rgb_vel", 2))
+                    firma = f"{rc},{gc},{bc},{br},{m_hw}"
+                    prev = open(CACHE_TICK_FILE).read().strip() if os.path.exists(CACHE_TICK_FILE) else ""
+                    if firma != prev:
+                        escribir_led_rgb(rc, gc, bc, br, guardar_mcu=False, modo_hw=m_hw, vel=v_hw)
+                        with open(CACHE_TICK_FILE, "w") as cf:
+                            cf.write(firma)
+            ruta_spl = "/sys/class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/current_value"
+            ruta_acpi = "/sys/firmware/acpi/platform_profile"
+            mapa_acpi = {0: "low-power", 1: "balanced", 2: "performance"}
+            necesita_restaurar = False
+
+            if st.get("tdp_manual") and os.path.exists(ruta_spl):
+                w_cfg = int(st.get("tdp", 15))
+                w_esp = min(30 if ac_actual else 25, max(7, w_cfg))
+                with open(ruta_spl, "r") as f:
+                    if int(f.read().strip()) != w_esp:
+                        necesita_restaurar = True
+            elif not st.get("tdp_manual") and os.path.exists(ruta_acpi):
+                p_esp = mapa_acpi.get(int(st.get("perfil", 1)), "balanced")
+                with open(ruta_acpi, "r") as f:
+                    if f.read().strip() != p_esp:
+                        necesita_restaurar = True
+
+            hw = buscar_hwmon("asus_custom_fan_curve")
+            if hw and os.path.exists(os.path.join(hw, "pwm1_enable")):
+                mf = st.get("modo_fan", "auto")
+                en1 = open(os.path.join(hw, "pwm1_enable")).read().strip()
+                if (mf == "auto" and en1 != "2") or (mf in ("manual", "curva") and en1 != "1"):
+                    necesita_restaurar = True
+
+            if necesita_restaurar and (time.monotonic() - ULTIMA_ACCION_MANUAL >= GRACIA_MANUAL_SEG):
+                if not est.get("sync_modos", True):
+                    p = est["perfiles_modo"].get(MODO_ACTUAL, {})
+                    for k in CLAVES_PERFIL:
+                        if k in p:
+                            est[k] = p[k]
+                    escribir_json_atomico(CONFIG_SISTEMA, est)
+                restaurar_boot()
+
+        except Exception:
+            pass
+        finally:
+            CMD_LOCK.release()
+
+def obtener_gid_socket():
+    for g in ("allycontrol", "wheel"):
+        try:
+            return grp.getgrnam(g).gr_gid
+        except KeyError:
+            continue
+    return 0
+
+def atender_cliente(conn):
+    try:
+        conn.settimeout(2.0)
+        data = b""
+        while b"\n" not in data and len(data) < 4096:
+            chunk = conn.recv(1024)
+            if not chunk:
+                break
+            data += chunk
+        req = json.loads(data.decode("utf-8").strip())
+        argv = req.get("args", [])
+        valido, err_msg = validar_argumentos_cli(argv)
+        if not valido:
+            resp = {"rc": 1, "out": f"ERROR: {err_msg}\n"}
+        else:
+            buf = io.StringIO()
+            rc = 0
+            with CMD_LOCK, contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                old_argv = sys.argv
+                try:
+                    sys.argv = [old_argv[0]] + argv
+                    ejecutar_cli()
+                except SystemExit as se:
+                    rc = int(se.code) if isinstance(se.code, int) else 0
+                finally:
+                    sys.argv = old_argv
+            resp = {"rc": rc, "out": buf.getvalue()}
+        conn.sendall((json.dumps(resp) + "\n").encode("utf-8"))
+    except Exception as e:
+        try:
+            conn.sendall((json.dumps({"rc": 1, "out": f"ERROR: {e}\n"}) + "\n").encode("utf-8"))
+        except Exception:
+            pass
+    finally:
+        conn.close()
+
+def iniciar_demonio():
+    global DEMONIO_ACTIVO
+    if os.geteuid() != 0:
+        sys.exit("ERROR: --daemon requiere root")
+    if os.path.exists(SOCKET_PATH):
+        os.unlink(SOCKET_PATH)
+    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    srv.bind(SOCKET_PATH)
+    os.chown(SOCKET_PATH, 0, obtener_gid_socket())
+    os.chmod(SOCKET_PATH, 0o660)
+    srv.listen(16)
+    srv.settimeout(1.0)
+    signal.signal(signal.SIGTERM, lambda s, f: globals().update(DEMONIO_ACTIVO=False))
+    signal.signal(signal.SIGINT, lambda s, f: globals().update(DEMONIO_ACTIVO=False))
+    with CMD_LOCK:
+        old_a = sys.argv
+        sys.argv = [old_a[0], "boot"]
+        try:
+            ejecutar_cli()
+        except SystemExit:
+            pass
+        finally:
+            sys.argv = old_a
+    threading.Thread(target=vigilar_hardware, daemon=True).start()
+    try:
+        while DEMONIO_ACTIVO:
+            try:
+                conn, _ = srv.accept()
+                threading.Thread(target=atender_cliente, args=(conn,), daemon=True).start()
+            except socket.timeout:
+                continue
+    finally:
+        srv.close()
+        if os.path.exists(SOCKET_PATH):
+            os.unlink(SOCKET_PATH)
+
+def cliente_socket(argv):
+    if not os.path.exists(SOCKET_PATH):
+        print("ERROR: Servicio ally-native-control no activo", file=sys.stderr)
+        sys.exit(1)
+    cli = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    cli.settimeout(3.0)
+    cli.connect(SOCKET_PATH)
+    cli.sendall((json.dumps({"args": argv}) + "\n").encode("utf-8"))
+    raw = b""
+    while b"\n" not in raw:
+        ch = cli.recv(4096)
+        if not ch:
+            break
+        raw += ch
+    cli.close()
+    res = json.loads(raw.decode("utf-8").strip())
+    if res.get("out"):
+        print(res["out"], end="")
+    sys.exit(int(res.get("rc", 0)))
+
+
+def ejecutar_cli():
+    global MODO_ACTUAL
     args = list(sys.argv)
     args.pop(0)
     if "--modo" in args:
         idx = args.index("--modo")
-        if idx + 1 < len(args):
-            MODO_ACTUAL = "game" if args[idx + 1] == "game" else "desktop"
-            del args[idx:idx + 2]
+        if idx + 1 < len(args) and args[idx + 1] in ("desktop", "game"):
+            MODO_ACTUAL = args[idx + 1]
+        args.pop(idx)
+        if idx < len(args):
+            args.pop(idx)
     if not args:
         sys.exit(1)
 
     comando = args.pop(0)
+
+    if comando not in ("estado", "rgb_tick", "boot", "ayuda"):
+        registrar_actividad_manual()
 
     if comando != "estado":
         lock_fd = open(LOCK_FILE, "w")
@@ -853,3 +1064,15 @@ if __name__ == "__main__":
         puntos = list(int(x) for x in args.pop(0).split(","))
         if len(puntos) == 8:
             aplicar_puntos(carpeta_curva, ("pwm1", "pwm2"), puntos)
+
+
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--daemon":
+        iniciar_demonio()
+    elif os.geteuid() != 0 and (len(sys.argv) <= 1 or sys.argv[1] not in ("ayuda", "--help", "-h")):
+        cliente_socket(sys.argv[1:])
+    else:
+        with CMD_LOCK:
+            ejecutar_cli()
