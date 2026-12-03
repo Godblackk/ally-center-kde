@@ -154,7 +154,6 @@
   * **Perfiles Rápidos:** Ahorro (13W), Equilibrado (17W) y Rendimiento (25W / 30W conectado).
   * **Modo Personalizado (Manual):** Ajuste independiente de potencia sostenida (**SPL**), boost corto (**SPPT**) y boost máximo (**FPPT**) con pasos de 1W (de 7W a 30W).
   * **Boost de CPU:** Activación y desactivación instantánea del *CPU Turbo Boost*.
-  * **Boost de CPU:** Activación y desactivación instantánea del *CPU Turbo Boost*.
   * **Control de Multi-Hilo (SMT):** Activación y desactivación en caliente de los hilos lógicos de la CPU (*Simultaneous Multithreading*) para optimizar juegos sensibles a latencia o ahorrar energía.
   * **Frecuencia Máxima de GPU (iGPU):** Modo automático o límite manual de reloj máximo de la gráfica integrada (`pp_od_clk_voltage`, de 800 MHz a 2700 MHz en pasos de 100 MHz) tanto en Escritorio como en Modo Juego.
   * **Sincronización Inteligente (`Sincronizado` / `Por Modo`):** Sincroniza en tiempo real los perfiles de energía, TDP, GPU, SMT, ventiladores y RGB entre Escritorio y Modo Juego, o conserva ajustes independientes para cada entorno.
