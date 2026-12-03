@@ -154,7 +154,6 @@
   * **Quick Profiles:** Power Saver (13W), Balanced (17W), and Performance (25W / 30W plugged in).
   * **Custom Mode (Manual):** Independent adjustment of sustained power (**SPL**), short boost (**SPPT**), and maximum boost (**FPPT**) in 1W increments (from 7W to 30W).
   * **CPU Boost:** Instant toggle for *CPU Turbo Boost*.
-  * **CPU Boost:** Instant toggle for *CPU Turbo Boost*.
   * **Multi-Threading Control (SMT):** Hot-toggle CPU logical threads (*Simultaneous Multithreading*) to optimize latency-sensitive games or save power.
   * **Max GPU Clock (iGPU):** Automatic mode or manual upper clock limit for the integrated graphics (`pp_od_clk_voltage`, from 800 MHz to 2700 MHz in 100 MHz steps) in both Desktop and Game Mode.
   * **Smart Mode Sync (`Synced` / `Per Mode`):** Real-time bidirectional sync of power profiles, TDP, GPU, SMT, fans, and RGB between Desktop and Game Mode, or independent settings per environment.

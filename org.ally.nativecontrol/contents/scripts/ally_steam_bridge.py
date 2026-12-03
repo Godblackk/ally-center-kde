@@ -122,7 +122,6 @@ JS_INJECT = """
 
     let tabActiva = "tdp";
     let menuPerfilAbierto = false;
-    let curvaTodosJuntos = false;
 
     function enviarComando(obj) {
         if (obj.cmd !== "estado") {
