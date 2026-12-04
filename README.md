@@ -242,7 +242,8 @@
 
 ---
 
-## 🤝 Contribuciones y Licencia
+## 📚 Documentación Técnica
 
-Las contribuciones, reportes de errores y sugerencias son bienvenidos a través de *Issues*.
-Este proyecto se distribuye bajo la licencia **GNU General Public License v3.0 (GPLv3)**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+¿Quieres saber cómo funciona internamente la comunicación por **Unix Domain Socket sin `sudo`**, el demonio de hardware, el puente WebSocket con Steam o las rutas `sysfs` del kernel?  
+👉 Consulta la **[Guía de Arquitectura Técnica (ARQUITECTURA.md)](ARQUITECTURA.md)**.
+

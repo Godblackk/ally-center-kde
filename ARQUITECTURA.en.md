@@ -17,15 +17,16 @@ The project is split into three decoupled layers to keep memory usage minimal, a
 - **Presentation layer:**
   - **KDE Plasma 6 Plasmoid (`main.qml` + `i18n.js`):** Desktop widget for telemetry, TDP, fan curves, and RGB lighting (when supported by the model).
   - **Steam Gaming Mode / QAM (`ally_steam_bridge.py`):** HTML/JS injection via CEF into `QuickAccess` with native controller navigation.
-- **Bridge & services layer (`ally_steam_bridge.py` — `systemd --user`):**
+- **Bridge layer (`ally_steam_bridge.py` — `systemd --user`):**
   - Detects Gamescope / Steam Big Picture or KDE Plasma session state.
   - Injects the control section into `QuickAccess` and handles gamepad navigation (`D-Pad`, `A`, `B`, `LB`, `RB`, `Steam` and `QAM` buttons).
-  - Reads real-time telemetry and monitors external profile changes.
-- **Privileged hardware layer (`ally_native_control.py` — `/etc/ally-native-control/`, `root:root`):**
-  - Reads and writes `sysfs` attributes (`asus-armoury`, `hwmon`, `cpufreq`, `power_supply`).
-  - Sends 64-byte HID packets via `/dev/hidraw*` for joystick ring RGB lighting (on supported models).
-  - Atomically persists state in `/etc/ally-native-control.json`.
-  - Restores saved settings on `boot` and after resume from suspend (`systemd-sleep`).
+  - Reads lightweight telemetry via `estado.sh` and sends commands directly to the `/run/ally-native-control.sock` Unix socket without `sudo`.
+- **Privileged hardware daemon (`ally_native_control.py --daemon` — `/etc/ally-native-control/`, `root:root`):**
+  - Exposes the `/run/ally-native-control.sock` **Unix Domain Socket** (`root:allycontrol`, `0660` permissions) with strict command allowlisting and concurrency locking (`CMD_LOCK`).
+  - Runs a **unified background watcher thread (`vigilar_hardware`)** that updates dynamic sensor-based RGB modes (`temp`, `bateria`, `hora`) and intercepts external AC plug/unplug or `power-profiles-daemon` overrides to restore both **TDP/power profiles** and **fan curves/speeds**.
+  - Reads and writes `sysfs` attributes (`asus-armoury`, `hwmon`, `cpufreq`, `power_supply`) and sends 64-byte HID packets via `/dev/hidraw*` for RGB lighting.
+  - Atomically persists state in `/etc/ally-native-control.json` and restores settings on `boot` and resume from suspend (`systemd-sleep`).
+
 - **Linux kernel (≥ 6.13) & firmware:** `/sys/class/firmware-attributes/asus-armoury/`, `/sys/class/hwmon/`, `/dev/hidraw*`, and ACPI.
 
 ---
@@ -97,9 +98,9 @@ Every change made from the KDE plasmoid or the Steam QAM atomically updates `/et
 
 
 ### 4.2 Active Services & Lightweight Telemetry
-* **`estado.sh` (POSIX Shell):** Directly reads `hwmon`, `asus-armoury`, `power_supply`, and `/etc/ally-native-control.json` nodes to return live telemetry and status in JSON format.
-* **`ally-native-control.service` (System):** Runs at system boot (`multi-user.target`) and upon waking from sleep (`post` in `/usr/lib/systemd/system-sleep/ally-native-control`), calling `ally_native_control.py boot` to reapply the saved configuration.
-* **`ally-steam-bridge.service` (User):** User service that maintains the Steam QAM integration, watches for external profile changes, and updates dynamic sensor-based RGB modes.
+* **`estado.sh` (POSIX Shell):** Directly reads `hwmon`, `asus-armoury`, `power_supply`, and `/etc/ally-native-control.json` nodes to return live telemetry and status in JSON format without elevated privileges.
+* **`ally-native-control.service` (System — `Type=simple` with `--daemon`):** Resident daemon that restores saved settings at boot (`boot`) and after sleep (`post` in `/usr/lib/systemd/system-sleep/ally-native-control`), serves the `/run/ally-native-control.sock` socket, and runs the unified TDP, fan curve, and dynamic RGB watcher.
+* **`ally-steam-bridge.service` (User):** User service dedicated exclusively to Steam CEF QAM integration and notifying mode transitions (`desktop` / `game`) to the daemon over the Unix socket.
 
 ---
 
@@ -112,6 +113,6 @@ Both installation and uninstallation are designed to work via double-clickable `
 3. **File Deployment:**
    * Installs the QML plasmoid into `~/.local/share/plasma/plasmoids/org.ally.nativecontrol/`.
    * Copies the Python daemon to `/etc/ally-native-control/` with `755` permissions.
-   * Registers helper scripts in `/usr/local/bin/` and validates `/etc/sudoers.d/ally-native-control` syntax using `visudo -c` before applying it.
+     * Creates the dedicated `allycontrol` group, adds the active user, removes any legacy `sudoers` rules, and enables `ally-native-control.service` in `--daemon` mode.
 4. **Automatic Steam CEF Enablement:**
    * Checks for `~/.steam/steam/.cef-enable-remote-debugging` (and equivalent Flatpak or `~/.local/share/Steam` paths). If missing, it creates the file automatically to ensure the QAM panel works upon restarting Steam or returning to Game Mode.

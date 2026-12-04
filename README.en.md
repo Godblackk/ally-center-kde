@@ -241,7 +241,8 @@ Want to know how `sudoers` privilege isolation, the Steam WebSocket bridge, or k
 
 ---
 
-## 🤝 Contributing & License
+## 📚 Technical Documentation
 
-Contributions, bug reports, and feature suggestions are welcome via *Issues*.
-This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for more details.
+Want to know how the **`sudo`-less Unix Domain Socket IPC**, the background hardware daemon, the Steam WebSocket bridge, or kernel `sysfs` paths work under the hood?  
+👉 Check out the **[Technical Architecture Guide (ARQUITECTURA.en.md)](ARQUITECTURA.en.md)**.
+
