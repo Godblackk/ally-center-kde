@@ -929,7 +929,7 @@ def ejecutar_cli():
     if comando not in ("estado", "rgb_tick", "boot", "ayuda"):
         registrar_actividad_manual()
 
-    if comando != "estado":
+    if comando not in ("estado", "ayuda"):
         lock_fd = open(LOCK_FILE, "w")
         fcntl.flock(lock_fd, fcntl.LOCK_EX)
 
@@ -1065,7 +1065,9 @@ def ejecutar_cli():
         if len(puntos) == 8:
             aplicar_puntos(carpeta_curva, ("pwm1", "pwm2"), puntos)
 
-
+    else:
+        print("Uso: ally_native_control.py [--modo desktop|game] <comando> [args]")
+        print("Comandos:", ", ".join(sorted(COMANDOS_VALIDOS)))
 
 
 if __name__ == "__main__":

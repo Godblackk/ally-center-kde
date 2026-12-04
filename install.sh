@@ -182,36 +182,36 @@ sudo systemctl restart ally-native-control.service
 
 # 6. Hook de suspensión/hibernación con protección de GPU y vigilador activo
 sudo mkdir -p /etc/systemd/system-sleep
-cat << EOF | sudo tee /etc/systemd/system-sleep/ally-native-control > /dev/null
+cat << 'EOF' | sudo tee /etc/systemd/system-sleep/ally-native-control > /dev/null
 #!/bin/sh
-if [ "\$1" = "pre" ]; then
-    for c in /sys/class/drm/card*/device; do
-        if [ "\$(cat "\$c/vendor" 2>/dev/null)" = "0x1002" ]; then
-            [ -w "\$c/pp_od_clk_voltage" ] && printf "r\\n" > "\$c/pp_od_clk_voltage" 2>/dev/null
-            [ -w "\$c/pp_od_clk_voltage" ] && printf "c\\n" > "\$c/pp_od_clk_voltage" 2>/dev/null
-            [ -w "\$c/power_dpm_force_performance_level" ] && printf "auto" > "\$c/power_dpm_force_performance_level" 2>/dev/null
-        fi
-    done
-elif [ "\$1" = "post" ]; then
-    (
-        i=0
-        while [ "\$i" -lt 50 ]; do
-            gpu_ok=0
-            for c in /sys/class/drm/card*/device; do
-                if [ "\$(cat "\$c/vendor" 2>/dev/null)" = "0x1002" ] && cat "\$c/pp_od_clk_voltage" >/dev/null 2>&1; then
-                    gpu_ok=1
-                    break
+case "$1" in
+    pre)
+        systemctl stop ally-native-control.service 2>/dev/null || true
+        for card in /sys/class/drm/card*/device; do
+            if [ -f "$card/pp_od_clk_voltage" ]; then
+                printf "r\n" > "$card/pp_od_clk_voltage" 2>/dev/null || true
+                printf "c\n" > "$card/pp_od_clk_voltage" 2>/dev/null || true
+                echo "auto" > "$card/power_dpm_force_performance_level" 2>/dev/null || true
+            fi
+        done
+        ;;
+    post)
+        sleep 1
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+            gpu_ok=1
+            for card in /sys/class/drm/card*/device; do
+                if [ -f "$card/power_dpm_force_performance_level" ] && [ ! -w "$card/pp_od_clk_voltage" ]; then
+                    gpu_ok=0
                 fi
             done
-            if [ "\$gpu_ok" -eq 1 ] && [ -w /sys/firmware/acpi/platform_profile ]; then
+            if [ -w "/sys/firmware/acpi/platform_profile" ] && [ "$gpu_ok" -eq 1 ]; then
                 break
             fi
-            sleep 0.2
-            i=\$((i + 1))
+            sleep 1
         done
-        /usr/bin/python3 $ALLY_SCRIPT boot
-    ) &
-fi
+        systemctl start ally-native-control.service 2>/dev/null || /usr/bin/python3 /etc/ally-native-control/ally_native_control.py boot
+        ;;
+esac
 EOF
 sudo chmod +x /etc/systemd/system-sleep/ally-native-control
 
