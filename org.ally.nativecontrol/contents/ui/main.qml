@@ -34,6 +34,18 @@ PlasmoidItem {
     property int ultimoPctCurva: -1
     property bool bloqueadoSync: false
     property bool syncModos: true
+    property bool soportaVib: true
+    property bool vibActiva: true
+    property bool vibVincular: true
+    property int vibIzq: 100
+    property int vibDer: 100
+
+    function aplicarVibracion(probar) {
+        pausarSync()
+        let der = root.vibVincular ? root.vibIzq : root.vibDer
+        let sufijo = probar ? (" " + probar) : ""
+        ejecutarComando("vibracion " + root.vibIzq + " " + der + " " + (root.vibVincular ? "1" : "0") + " " + (root.vibActiva ? "1" : "0") + sufijo)
+    }
 
     Timer {
         id: timerBloqueo
@@ -160,12 +172,12 @@ PlasmoidItem {
                         Object.assign(info, info.perfiles_modo.desktop)
                     }
                     if (info.modelo) root.tituloConsola = info.modelo
-                    if (info.soporta_rgb !== undefined) {
-                        root.soportaRgb = Boolean(info.soporta_rgb)
-                        if (!root.soportaRgb && root.tabActual === 2) {
-                            root.tabActual = 0
-                        }
+                    if (info.soporta_rgb !== undefined) root.soportaRgb = Boolean(info.soporta_rgb)
+                    if (info.soporta_vib !== undefined) root.soportaVib = Boolean(info.soporta_vib)
+                    if (!root.soportaRgb && !root.soportaVib && root.tabActual === 2) {
+                        root.tabActual = 0
                     }
+                    if (info.soporta_vib !== undefined) root.soportaVib = Boolean(info.soporta_vib)
                     root.cpuRpm = info.cpu_rpm || 0
                     root.gpuRpm = info.gpu_rpm || 0
                     root.cpuTemp = info.temp || 0
@@ -206,6 +218,11 @@ PlasmoidItem {
                         if (info.smt !== undefined) root.smtActivo = info.smt
                         if (info.gpu_manual !== undefined) root.gpuManual = info.gpu_manual
                         if (info.gpu_max !== undefined) root.gpuMaxMhz = info.gpu_max
+                        if (info.vib_activa !== undefined) root.vibActiva = info.vib_activa
+                        if (info.vib_vincular !== undefined) root.vibVincular = info.vib_vincular
+                        if (info.vib_izq !== undefined) root.vibIzq = info.vib_izq
+                        if (info.vib_der !== undefined) root.vibDer = info.vib_der
+
 
                     }
                     if (info.smt_soporta !== undefined) root.smtSoporta = info.smt_soporta
@@ -298,7 +315,7 @@ PlasmoidItem {
         Layout.minimumWidth: Kirigami.Units.gridUnit * 18
         Layout.preferredWidth: Kirigami.Units.gridUnit * 19
         Layout.minimumHeight: root.tabActual === 0 ? Kirigami.Units.gridUnit * 26.2 :
-        ((root.tabActual === 2 && root.soportaRgb) ? (root.rgbModo === "fijo" ? Kirigami.Units.gridUnit * 21.7 : Kirigami.Units.gridUnit * 15.7) :
+        ((root.tabActual === 2 && (root.soportaRgb || root.soportaVib)) ? ((root.soportaRgb ? (root.rgbModo === "fijo" ? Kirigami.Units.gridUnit * 21.7 : Kirigami.Units.gridUnit * 15.7) : 0) + (root.soportaVib ? Kirigami.Units.gridUnit * 5.2 : 0)) :
         (root.modoActual === 0 ? Kirigami.Units.gridUnit * 12.7 :
         (root.modoActual === 1 ? Kirigami.Units.gridUnit * 18.7 : Kirigami.Units.gridUnit * 22.7)))
         Layout.preferredHeight: Layout.minimumHeight
@@ -462,7 +479,7 @@ PlasmoidItem {
                     }
                 }
                 PlasmaComponents.Button {
-                    visible: root.soportaRgb
+                    visible: root.soportaRgb || root.soportaVib
                     text: t("tab_rgb")
                     icon.name: "color-management"
                     font.pointSize: 8
@@ -1236,222 +1253,272 @@ PlasmoidItem {
             // PESTAÑA 3: ILUMINACIÓN RGB (oculta automáticamente en ROG Xbox Ally)
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: root.tabActual === 2 && root.soportaRgb
+                visible: root.tabActual === 2 && (root.soportaRgb || root.soportaVib)
                 spacing: Kirigami.Units.smallSpacing
-
-                RowLayout {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    PlasmaComponents.Switch {
-                        text: t("joystick_lighting")
-                        font.pointSize: 9
+                    visible: root.soportaRgb
+                    spacing: Kirigami.Units.smallSpacing
+                    RowLayout {
                         Layout.fillWidth: true
-                        checked: root.rgbBrillo > 0
-                        onToggled: {
-                            if (checked) {
-                                root.rgbBrillo = root.rgbBrilloPrevio > 0 ? root.rgbBrilloPrevio : 80
-                            } else {
-                                root.rgbBrilloPrevio = root.rgbBrillo
-                                root.rgbBrillo = 0
+                        PlasmaComponents.Switch {
+                            text: t("joystick_lighting")
+                            font.pointSize: 9
+                            Layout.fillWidth: true
+                            checked: root.rgbBrillo > 0
+                            onToggled: {
+                                if (checked) {
+                                    root.rgbBrillo = root.rgbBrilloPrevio > 0 ? root.rgbBrilloPrevio : 80
+                                } else {
+                                    root.rgbBrilloPrevio = root.rgbBrillo
+                                    root.rgbBrillo = 0
+                                }
+                                root.aplicarRgb()
                             }
-                            root.aplicarRgb()
                         }
-                    }
-                    Rectangle {
-                        id: rgbIndicadorCirculo
-                        width: 22; height: 22; radius: 11
-                        clip: true
-                        color: {
-                            if (root.rgbBrillo === 0) return "#222222"
+                        Rectangle {
+                            id: rgbIndicadorCirculo
+                            width: 22; height: 22; radius: 11
+                            clip: true
+                            color: {
+                                if (root.rgbBrillo === 0) return "#222222"
                                 if (root.rgbModo === "temp") {
-                                    if (root.cpuTemp <= 35) return Qt.rgba(0, 210/255, 1, 1)
-                                        if (root.cpuTemp <= 65) return Qt.rgba(0, 1, 0, 1)
-                                            if (root.cpuTemp <= 75) return Qt.rgba(1, 165/255, 0, 1)
-                                                if (root.cpuTemp <= 85) return Qt.rgba(1, 110/255, 0, 1)
-                                                    return Qt.rgba(1, 0, 0, 1)
+                                if (root.cpuTemp <= 35) return Qt.rgba(0, 210/255, 1, 1)
+                                if (root.cpuTemp <= 65) return Qt.rgba(0, 1, 0, 1)
+                                if (root.cpuTemp <= 75) return Qt.rgba(1, 165/255, 0, 1)
+                                if (root.cpuTemp <= 85) return Qt.rgba(1, 110/255, 0, 1)
+                                    return Qt.rgba(1, 0, 0, 1)
                                 }
                                 if (root.rgbModo === "hora") {
                                     let h = new Date().getHours()
                                     if (h >= 7 && h < 13) return Qt.rgba(1, 1, 1, 1)
-                                        if (h >= 13 && h < 20) return Qt.rgba(0, 210/255, 1, 1)
-                                            return Qt.rgba(1, 0, 0, 1)
+                                    if (h >= 13 && h < 20) return Qt.rgba(0, 210/255, 1, 1)
+                                        return Qt.rgba(1, 0, 0, 1)
                                 }
                                 if (root.rgbModo === "bateria") {
-                                    if (root.acConectado || root.batPct > 60) return Qt.rgba(0, 1, 0, 1)
-                                        if (root.batPct >= 25) return Qt.rgba(1, 165/255, 0, 1)
-                                            if (root.batPct > 10) return Qt.rgba(1, 110/255, 0, 1)
-                                                return Qt.rgba(1, 0, 0, 1)
+                                if (root.acConectado || root.batPct > 60) return Qt.rgba(0, 1, 0, 1)
+                                if (root.batPct >= 25) return Qt.rgba(1, 165/255, 0, 1)
+                                if (root.batPct > 10) return Qt.rgba(1, 110/255, 0, 1)
+                                    return Qt.rgba(1, 0, 0, 1)
                                 }
                                 return Qt.rgba(root.rgbR / 255, root.rgbG / 255, root.rgbB / 255, 1)
-                        }
-                        border.color: "#ffffff"; border.width: 1.5
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 11
-                            visible: root.rgbBrillo > 0 && (root.rgbModo === "ciclo" || root.rgbModo === "arcoiris")
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: "#ff0000" }
-                                GradientStop { position: 0.33; color: "#00ff00" }
-                                GradientStop { position: 0.66; color: "#00d2ff" }
-                                GradientStop { position: 1.0; color: "#a528ff" }
                             }
-                            RotationAnimator on rotation {
-                                from: 0; to: 360
-                                duration: root.rgbVel === 1 ? 4500 : (root.rgbVel === 3 ? 1200 : 2500)
+                            border.color: "#ffffff"; border.width: 1.5
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 11
+                                visible: root.rgbBrillo > 0 && (root.rgbModo === "ciclo" || root.rgbModo === "arcoiris")
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: "#ff0000" }
+                                    GradientStop { position: 0.33; color: "#00ff00" }
+                                    GradientStop { position: 0.66; color: "#00d2ff" }
+                                    GradientStop { position: 1.0; color: "#a528ff" }
+                                }
+                                RotationAnimator on rotation {
+                                    from: 0; to: 360
+                                    duration: root.rgbVel === 1 ? 4500 : (root.rgbVel === 3 ? 1200 : 2500)
+                                    loops: Animation.Infinite
+                                    running: root.expanded && root.visible && root.rgbBrillo > 0 && (root.rgbModo === "ciclo" || root.rgbModo === "arcoiris")
+                                }
+                            }
+
+                            SequentialAnimation on opacity {
                                 loops: Animation.Infinite
-                                running: root.expanded && root.visible && root.rgbBrillo > 0 && (root.rgbModo === "ciclo" || root.rgbModo === "arcoiris")
+                                running: root.expanded && root.visible && root.rgbBrillo > 0 && root.rgbModo === "respiracion"
+                                NumberAnimation { from: 1.0; to: 0.25; duration: root.rgbVel === 1 ? 1800 : (root.rgbVel === 3 ? 550 : 1000) }
+                                NumberAnimation { from: 0.25; to: 1.0; duration: root.rgbVel === 1 ? 1800 : (root.rgbVel === 3 ? 550 : 1000) }
+                            }
+                            onOpacityChanged: if (root.rgbModo !== "respiracion" && opacity !== 1.0) opacity = 1.0
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        enabled: root.rgbBrillo > 0
+                        opacity: root.rgbBrillo > 0 ? 1.0 : 0.45
+                        PlasmaComponents.Label { text: t("mode"); font.pointSize: 9; Layout.fillWidth: true }
+                        PlasmaComponents.ComboBox {
+                            font.pointSize: 8.5
+                            Layout.preferredWidth: Kirigami.Units.gridUnit * 8.5
+                            readonly property var modosLista: Array("fijo", "respiracion", "ciclo", "arcoiris", "temp", "bateria", "hora")
+                            model: [t("rgb_fixed_color"), t("rgb_breathing"), t("rgb_color_cycle"), t("rgb_rainbow"), t("rgb_apu_temp"), t("rgb_bat_level"), t("rgb_time_cycle")]
+                            currentIndex: Math.max(0, modosLista.indexOf(root.rgbModo))
+                            onActivated: (index) => {
+                                root.rgbModo = modosLista[index]
+                                root.aplicarRgb()
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: root.rgbModo !== "ciclo" && root.rgbModo !== "arcoiris"
+                        enabled: root.rgbBrillo > 0
+                        opacity: root.rgbBrillo > 0 ? 1.0 : 0.45
+                        spacing: 0
+                        RowLayout {
+                            Layout.fillWidth: true
+                            PlasmaComponents.Label { text: t("brightness"); font.pointSize: 9; Layout.fillWidth: true }
+                            PlasmaComponents.Label { text: root.rgbBrillo + "%"; font.pointSize: 9; font.bold: true }
+                        }
+                        PlasmaComponents.Slider {
+                            Layout.fillWidth: true
+                            from: 5; to: 100; stepSize: 5
+                            value: Math.max(5, root.rgbBrillo)
+                            onMoved: {
+                                root.rgbBrillo = value
+                                root.aplicarRgbEnVivo()
+                            }
+                            onPressedChanged: if (!pressed) {
+                                timerRgbLive.stop()
+                                root.rgbBrilloPrevio = root.rgbBrillo
+                                root.aplicarRgb()
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: root.rgbModo === "respiracion" || root.rgbModo === "ciclo" || root.rgbModo === "arcoiris"
+                        enabled: root.rgbBrillo > 0
+                        opacity: root.rgbBrillo > 0 ? 1.0 : 0.45
+                        spacing: 0
+                        RowLayout {
+                            Layout.fillWidth: true
+                            PlasmaComponents.Label { text: t("speed"); font.pointSize: 9; Layout.fillWidth: true }
+                            PlasmaComponents.Label {
+                                text: root.rgbVel === 1 ? t("slow") : (root.rgbVel === 3 ? t("fast") : t("medium"))
+                                font.pointSize: 9; font.bold: true
+                            }
+                        }
+                        PlasmaComponents.Slider {
+                            Layout.fillWidth: true
+                            from: 1; to: 3; stepSize: 1
+                            value: root.rgbVel
+                            onMoved: root.rgbVel = value
+                            onPressedChanged: if (!pressed) root.aplicarRgb()
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            PlasmaComponents.Label { text: t("slow"); font.pointSize: 7.5; opacity: 0.7; Layout.fillWidth: true }
+                            PlasmaComponents.Label { text: t("fast"); font.pointSize: 7.5; opacity: 0.7 }
+                        }
+                    }
+
+                    // Controles de color (solo visibles en modo Fijo y Respiración)
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: root.rgbModo === "fijo" || root.rgbModo === "respiracion"
+                        enabled: root.rgbBrillo > 0
+                        opacity: root.rgbBrillo > 0 ? 1.0 : 0.45
+                        spacing: Kirigami.Units.smallSpacing
+
+                        Kirigami.Separator { Layout.fillWidth: true }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Repeater {
+                                model: Array(
+                                    { r: 255, g: 0, b: 0 },     // Rojo
+                                    { r: 0, g: 210, b: 255 },   // Cian
+                                    { r: 165, g: 40, b: 255 },  // Morado / Violeta
+                                    { r: 0, g: 255, b: 0 },     // Verde
+                                    { r: 255, g: 110, b: 0 },   // Naranja
+                                    { r: 255, g: 165, b: 0 },   // Amarillo
+                                    { r: 255, g: 255, b: 255 }  // Blanco
+                                )
+                                delegate: Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 22; radius: 6
+                                    color: Qt.rgba(modelData.r / 255, modelData.g / 255, modelData.b / 255, 1)
+                                    border.color: (root.rgbR === modelData.r && root.rgbG === modelData.g && root.rgbB === modelData.b) ? "#ffffff" : "transparent"
+                                    border.width: 2
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        onClicked: {
+                                            root.rgbR = modelData.r; root.rgbG = modelData.g; root.rgbB = modelData.b
+                                            root.aplicarRgb()
+                                        }
+                                    }
+                                }
                             }
                         }
 
-                        SequentialAnimation on opacity {
-                            loops: Animation.Infinite
-                            running: root.expanded && root.visible && root.rgbBrillo > 0 && root.rgbModo === "respiracion"
-                            NumberAnimation { from: 1.0; to: 0.25; duration: root.rgbVel === 1 ? 1800 : (root.rgbVel === 3 ? 550 : 1000) }
-                            NumberAnimation { from: 0.25; to: 1.0; duration: root.rgbVel === 1 ? 1800 : (root.rgbVel === 3 ? 550 : 1000) }
-                        }
-                        onOpacityChanged: if (root.rgbModo !== "respiracion" && opacity !== 1.0) opacity = 1.0
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    enabled: root.rgbBrillo > 0
-                    opacity: root.rgbBrillo > 0 ? 1.0 : 0.45
-                    PlasmaComponents.Label { text: t("mode"); font.pointSize: 9; Layout.fillWidth: true }
-                    PlasmaComponents.ComboBox {
-                        font.pointSize: 8.5
-                        Layout.preferredWidth: Kirigami.Units.gridUnit * 8.5
-                        readonly property var modosLista: Array("fijo", "respiracion", "ciclo", "arcoiris", "temp", "bateria", "hora")
-                        model: [t("rgb_fixed_color"), t("rgb_breathing"), t("rgb_color_cycle"), t("rgb_rainbow"), t("rgb_apu_temp"), t("rgb_bat_level"), t("rgb_time_cycle")]
-                        currentIndex: Math.max(0, modosLista.indexOf(root.rgbModo))
-                        onActivated: (index) => {
-                            root.rgbModo = modosLista[index]
-                            root.aplicarRgb()
+                        Repeater {
+                            model: Array(
+                                { label: "R", col: "#ff5555", prop: "rgbR" },
+                                { label: "G", col: "#55dd77", prop: "rgbG" },
+                                { label: "B", col: "#44aaff", prop: "rgbB" }
+                            )
+                            delegate: RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                PlasmaComponents.Label { text: modelData.label; color: modelData.col; font.bold: true; font.pointSize: 8.5; Layout.preferredWidth: 14 }
+                                PlasmaComponents.Slider {
+                                    Layout.fillWidth: true; Layout.preferredHeight: 18
+                                    from: 0; to: 255; stepSize: 5
+                                    value: root[modelData.prop]
+                                    onMoved: {
+                                        root[modelData.prop] = value
+                                        root.aplicarRgbEnVivo()
+                                    }
+                                    onPressedChanged: if (!pressed) root.aplicarRgb()
+                                }
+                                PlasmaComponents.Label { text: root[modelData.prop]; font.pointSize: 8; Layout.preferredWidth: 24; horizontalAlignment: Text.AlignRight }
+                            }
                         }
                     }
                 }
-
+                // SECCION DE VIBRACION DE MANDO
                 ColumnLayout {
                     Layout.fillWidth: true
-                    visible: root.rgbModo !== "ciclo" && root.rgbModo !== "arcoiris"
-                    enabled: root.rgbBrillo > 0
-                    opacity: root.rgbBrillo > 0 ? 1.0 : 0.45
-                    spacing: 0
-                    RowLayout {
-                        Layout.fillWidth: true
-                        PlasmaComponents.Label { text: t("brightness"); font.pointSize: 9; Layout.fillWidth: true }
-                        PlasmaComponents.Label { text: root.rgbBrillo + "%"; font.pointSize: 9; font.bold: true }
-                    }
-                    PlasmaComponents.Slider {
-                        Layout.fillWidth: true
-                        from: 5; to: 100; stepSize: 5
-                        value: Math.max(5, root.rgbBrillo)
-                        onMoved: {
-                            root.rgbBrillo = value
-                            root.aplicarRgbEnVivo()
-                        }
-                        onPressedChanged: if (!pressed) {
-                            timerRgbLive.stop()
-                            root.rgbBrilloPrevio = root.rgbBrillo
-                            root.aplicarRgb()
-                        }
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    visible: root.rgbModo === "respiracion" || root.rgbModo === "ciclo" || root.rgbModo === "arcoiris"
-                    enabled: root.rgbBrillo > 0
-                    opacity: root.rgbBrillo > 0 ? 1.0 : 0.45
-                    spacing: 0
-                    RowLayout {
-                        Layout.fillWidth: true
-                        PlasmaComponents.Label { text: t("speed"); font.pointSize: 9; Layout.fillWidth: true }
-                        PlasmaComponents.Label {
-                            text: root.rgbVel === 1 ? t("slow") : (root.rgbVel === 3 ? t("fast") : t("medium"))
-                            font.pointSize: 9; font.bold: true
-                        }
-                    }
-                    PlasmaComponents.Slider {
-                        Layout.fillWidth: true
-                        from: 1; to: 3; stepSize: 1
-                        value: root.rgbVel
-                        onMoved: root.rgbVel = value
-                        onPressedChanged: if (!pressed) root.aplicarRgb()
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        PlasmaComponents.Label { text: t("slow"); font.pointSize: 7.5; opacity: 0.7; Layout.fillWidth: true }
-                        PlasmaComponents.Label { text: t("fast"); font.pointSize: 7.5; opacity: 0.7 }
-                    }
-                }
-
-                // Controles de color (solo visibles en modo Fijo y Respiración)
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    visible: root.rgbModo === "fijo" || root.rgbModo === "respiracion"
-                    enabled: root.rgbBrillo > 0
-                    opacity: root.rgbBrillo > 0 ? 1.0 : 0.45
+                    Layout.topMargin: Kirigami.Units.largeSpacing
+                    visible: root.soportaVib
                     spacing: Kirigami.Units.smallSpacing
 
                     Kirigami.Separator { Layout.fillWidth: true }
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 6
-                        Repeater {
-                            model: Array(
-                                { r: 255, g: 0, b: 0 },     // Rojo
-                                { r: 0, g: 210, b: 255 },   // Cian
-                                { r: 165, g: 40, b: 255 },  // Morado / Violeta
-                                { r: 0, g: 255, b: 0 },     // Verde
-                                { r: 255, g: 110, b: 0 },   // Naranja
-                                { r: 255, g: 165, b: 0 },   // Amarillo
-                                { r: 255, g: 255, b: 255 }  // Blanco
-                            )
-                            delegate: Rectangle {
-                                Layout.fillWidth: true
-                                height: 22; radius: 6
-                                color: Qt.rgba(modelData.r / 255, modelData.g / 255, modelData.b / 255, 1)
-                                border.color: (root.rgbR === modelData.r && root.rgbG === modelData.g && root.rgbB === modelData.b) ? "#ffffff" : "transparent"
-                                border.width: 2
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: {
-                                        root.rgbR = modelData.r; root.rgbG = modelData.g; root.rgbB = modelData.b
-                                        root.aplicarRgb()
-                                    }
-                                }
+                        Layout.topMargin: Kirigami.Units.mediumSpacing
+                        PlasmaComponents.Switch {
+                            text: t("vibration")
+                            font.pointSize: 9
+                            font.bold: true
+                            Layout.fillWidth: true
+                            checked: root.vibActiva
+                            onToggled: {
+                                root.vibActiva = checked
+                                root.aplicarVibracion(checked ? "ambos" : "")
                             }
+                        }
+                        PlasmaComponents.Label {
+                            text: root.vibActiva ? (root.vibIzq + "%") : "OFF"
+                            font.pointSize: 9
+                            font.bold: true
+                            opacity: root.vibActiva ? 1.0 : 0.5
                         }
                     }
 
-                    Repeater {
-                        model: Array(
-                            { label: "R", col: "#ff5555", prop: "rgbR" },
-                            { label: "G", col: "#55dd77", prop: "rgbG" },
-                            { label: "B", col: "#44aaff", prop: "rgbB" }
-                        )
-                        delegate: RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
-                            PlasmaComponents.Label { text: modelData.label; color: modelData.col; font.bold: true; font.pointSize: 8.5; Layout.preferredWidth: 14 }
-                            PlasmaComponents.Slider {
-                                Layout.fillWidth: true; Layout.preferredHeight: 18
-                                from: 0; to: 255; stepSize: 5
-                                value: root[modelData.prop]
-                                onMoved: {
-                                    root[modelData.prop] = value
-                                    root.aplicarRgbEnVivo()
-                                }
-                                onPressedChanged: if (!pressed) root.aplicarRgb()
-                            }
-                            PlasmaComponents.Label { text: root[modelData.prop]; font.pointSize: 8; Layout.preferredWidth: 24; horizontalAlignment: Text.AlignRight }
+                    PlasmaComponents.Slider {
+                        Layout.fillWidth: true
+                        enabled: root.vibActiva
+                        opacity: root.vibActiva ? 1.0 : 0.45
+                        from: 10; to: 100; stepSize: 5
+                        value: Math.max(10, root.vibIzq)
+                        onMoved: {
+                            pausarSync()
+                            root.vibIzq = value
+                            root.vibDer = value
                         }
+                        onPressedChanged: if (!pressed) root.aplicarVibracion("ambos")
                     }
                 }
             }
+
             Item { Layout.fillHeight: true }
         }
     }

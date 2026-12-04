@@ -64,7 +64,12 @@ var STRINGS = {
         fast: "Rápida",
         smt_threads: "SMT (Multihilo)",
         manual_gpu_clock: "Frecuencia GPU Manual",
-        max_gpu_clock: "Frecuencia Máx. GPU"
+        max_gpu_clock: "Frecuencia Máx. GPU",
+        max_gpu_clock: "Frecuencia Máx. GPU",
+        vibration: "Vibración",
+        link_motors: "Vincular motores",
+        left_motor: "Motor Izquierdo",
+        right_motor: "Motor Derecho"
     },
     en: {
         sync_on: "Sync ON",
@@ -129,7 +134,12 @@ var STRINGS = {
         fast: "Fast",
         smt_threads: "SMT (Multithreading)",
         manual_gpu_clock: "Manual GPU Clock",
-        max_gpu_clock: "Max GPU Clock"
+        max_gpu_clock: "Max GPU Clock",
+        max_gpu_clock: "Max GPU Clock",
+        vibration: "Vibration",
+        link_motors: "Link motors",
+        left_motor: "Left Motor",
+        right_motor: "Right Motor"
     },
     pt: {
         sync_on: "Sync ON",
@@ -194,7 +204,12 @@ var STRINGS = {
         fast: "Rápida",
         smt_threads: "SMT (Multithreading)",
         manual_gpu_clock: "Frequência GPU Manual",
-        max_gpu_clock: "Frequência Máx. GPU"
+        max_gpu_clock: "Frequência Máx. GPU",
+        max_gpu_clock: "Frequência Máx. GPU",
+        vibration: "Vibração",
+        link_motors: "Vincular motores",
+        left_motor: "Motor Esquerdo",
+        right_motor: "Motor Direito"
     },
     fr: {
         sync_on: "Sync ON",
@@ -259,7 +274,12 @@ var STRINGS = {
         fast: "Rapide",
         smt_threads: "SMT (Multithreading)",
         manual_gpu_clock: "Fréquence GPU Manuelle",
-        max_gpu_clock: "Fréquence Max. GPU"
+        max_gpu_clock: "Fréquence Max. GPU",
+        max_gpu_clock: "Fréquence Max. GPU",
+        vibration: "Vibration",
+        link_motors: "Lier les moteurs",
+        left_motor: "Moteur Gauche",
+        right_motor: "Moteur Droit"
     },
     de: {
         sync_on: "Sync ON",
@@ -324,7 +344,12 @@ var STRINGS = {
         fast: "Schnell",
         smt_threads: "SMT (Multithreading)",
         manual_gpu_clock: "Manueller GPU-Takt",
-        max_gpu_clock: "Max. GPU-Takt"
+        max_gpu_clock: "Max. GPU-Takt",
+        max_gpu_clock: "Max. GPU-Takt",
+        vibration: "Vibration",
+        link_motors: "Motoren koppeln",
+        left_motor: "Linker Motor",
+        right_motor: "Rechter Motor"
     },
     ja: {
         sync_on: "Sync ON",
@@ -389,7 +414,12 @@ var STRINGS = {
         fast: "高速",
         smt_threads: "SMT (マルチスレッド)",
         manual_gpu_clock: "手動GPUクロック",
-        max_gpu_clock: "最大GPUクロック"
+        max_gpu_clock: "最大GPUクロック",
+        max_gpu_clock: "最大GPUクロック",
+        vibration: "振動",
+        link_motors: "モーターを連動",
+        left_motor: "左モーター",
+        right_motor: "右モーター"
     },
     zh: {
         sync_on: "Sync ON",
@@ -454,7 +484,12 @@ var STRINGS = {
         fast: "快速",
         smt_threads: "SMT (多线程)",
         manual_gpu_clock: "手动 GPU 频率",
-        max_gpu_clock: "最大 GPU 频率"
+        max_gpu_clock: "最大 GPU 频率",
+        max_gpu_clock: "最大 GPU 频率",
+        vibration: "震动",
+        link_motors: "同步双马达",
+        left_motor: "左马达",
+        right_motor: "右马达"
     }
 };
 

@@ -30,8 +30,17 @@ fi
 
 # Confirmación antes de desinstalar
 CONFIRM_TXT=$(msg "¿Estás seguro de que deseas desinstalar Ally Native Control?" "Are you sure you want to uninstall Ally Native Control?")
-if ! zenity --question --title="Ally Native Control" --text="$CONFIRM_TXT" --width=350 2>/dev/null; then
-    exit 0
+if command -v zenity >/dev/null 2>&1; then
+    if ! zenity --question --title="Ally Native Control" --text="$CONFIRM_TXT" --width=350 2>/dev/null; then
+        exit 0
+    fi
+else
+    printf "%s [s/N]: " "$CONFIRM_TXT"
+    read -r RESP < /dev/tty
+    case "$RESP" in
+        [sSyY]*) ;;
+        *) exit 0 ;;
+    esac
 fi
 
 # ==============================================================================
@@ -98,12 +107,16 @@ systemctl --user restart plasma-plasmashell 2>/dev/null || true
 
 echo "100" ; echo "# $(msg '¡Desinstalación completa!' 'Uninstallation complete!')"
 sleep 1
-) | zenity --progress \
-  --title="Ally Native Control" \
-  --text="$(msg 'Desinstalando Ally Native Control...' 'Uninstalling Ally Native Control...')" \
-  --percentage=0 \
-  --auto-close \
-  --width=400
+) | if command -v zenity >/dev/null 2>&1; then
+    zenity --progress \
+      --title="Ally Native Control" \
+      --text="$(msg 'Desinstalando Ally Native Control...' 'Uninstalling Ally Native Control...')" \
+      --percentage=0 \
+      --auto-close \
+      --width=400 || true
+else
+    cat
+fi
 
 # ==============================================================================
 # VERIFICACIÓN FINAL DE LIMPIEZA

@@ -33,14 +33,15 @@ COMANDOS_VALIDOS = {
     "estado", "perfil", "tdp", "boost", "bateria", "smt", "gpu",
     "guardar_curva", "curva", "auto", "ambos", "cpu_fan", "gpu_fan",
     "rgb", "rgb_live", "rgb_tick", "sync_modos", "aplicar_modo",
-    "boot", "ayuda"
+    "boot", "vibracion", "ayuda"
 }
 
 CLAVES_PERFIL = (
     "curva", "tdp_manual", "tdp", "tdp_boost", "perfil", "boost",
     "bateria_80", "smt", "gpu_manual", "gpu_max",
     "rgb_modo", "rgb", "rgb_brillo", "rgb_vel",
-    "modo_fan", "fan_pct", "vincular_fans", "cpu_pct", "gpu_pct"
+    "modo_fan", "fan_pct", "vincular_fans", "cpu_pct", "gpu_pct",
+    "vib_izq", "vib_der", "vib_vincular", "vib_activa"
 )
 
 
@@ -72,6 +73,68 @@ def detectar_modelo():
 
 def soporta_rgb():
     return HW_INFO["soporta_rgb"]
+
+def soporta_vibracion():
+    import glob
+    return any(os.path.exists(p) for p in glob.glob("/sys/bus/hid/devices/*0B05*/vibration_intensity"))
+
+
+def emitir_pulso_vibracion(pct=100):
+    import glob, fcntl, struct
+    EVIOCGBIT_FF = 0x80104535
+    fuerza = max(0x1800, min(0xFFFF, int(0xFFFF * int(pct) / 100)))
+    fds = []
+    for ev in sorted(glob.glob("/dev/input/event*")):
+        try:
+            fd = open(ev, "rb+", buffering=0)
+            buf = bytearray(16)
+            fcntl.ioctl(fd, EVIOCGBIT_FF, buf)
+            if any(buf):
+                buf_eff = bytearray(struct.pack("@HhHHHHHHH28x", 0x50, -1, 0, 0, 0, 160, 0, fuerza, fuerza))
+                fcntl.ioctl(fd, 0x40304580, buf_eff)
+                eff_id = struct.unpack("@Hh", buf_eff[:4])[1]
+                fd.write(struct.pack("@llHHi", 0, 0, 0x15, eff_id, 1))
+                fds.append((fd, eff_id))
+            else:
+                fd.close()
+        except Exception:
+            pass
+    if fds:
+        time.sleep(0.18)
+        for fd, eff_id in fds:
+            try:
+                fcntl.ioctl(fd, 0x40044581, eff_id)
+                fd.close()
+            except Exception:
+                pass
+
+
+def ajustar_vibracion(izq_pct, der_pct=None, vincular=True, activa=True, probar=""):
+    import glob
+    pct = max(10, min(100, int(izq_pct)))
+    activa = bool(activa)
+
+    guardar_estado_sistema("vib_izq", pct)
+    guardar_estado_sistema("vib_der", pct)
+    guardar_estado_sistema("vib_vincular", True)
+    guardar_estado_sistema("vib_activa", activa)
+
+    hw_val = 0 if not activa else round(pct * 64 / 100)
+
+    for ruta_vib in glob.glob("/sys/bus/hid/devices/*0B05*/vibration_intensity"):
+        dir_hid = os.path.dirname(ruta_vib)
+        ruta_apply = os.path.join(dir_hid, "apply_all")
+        try:
+            with open(ruta_vib, "w") as f:
+                f.write(f"{hw_val} {hw_val}\n")
+            if os.path.exists(ruta_apply):
+                with open(ruta_apply, "w") as fa:
+                    fa.write("1\n")
+        except Exception:
+            pass
+
+    if activa and probar:
+        threading.Thread(target=emitir_pulso_vibracion, args=(pct,), daemon=True).start()
 
 
 def buscar_hwmon(nombre_objetivo):
@@ -722,6 +785,13 @@ def restaurar_boot():
         m_hw, v_hw = resolver_modo_vel(modo_rgb, vel_rgb)
         escribir_led_rgb(rc, gc, bc, brillo_rgb if activo_rgb else 0, modo_hw=m_hw if activo_rgb else 0, vel=v_hw)
 
+    if soporta_vibracion():
+        ajustar_vibracion(
+            estado.get("vib_izq", 100),
+            estado.get("vib_der", 100),
+            estado.get("vib_vincular", True),
+            estado.get("vib_activa", True),
+        )
 
 def registrar_actividad_manual():
     global ULTIMA_ACCION_MANUAL
@@ -1027,6 +1097,15 @@ def ejecutar_cli():
             m_hw, v_hw = resolver_modo_vel(m_rgb, vel_live)
             escribir_led_rgb(rc, gc, bc, int(br_s), guardar_mcu=False, modo_hw=m_hw, vel=v_hw)
         sys.exit(0)
+    elif comando == "vibracion" and len(args) >= 4:
+        izq_v = int(args[0])
+        der_v = int(args[1])
+        vinc_v = str(args[2]).lower() in ("1", "true", "si")
+        act_v = str(args[3]).lower() in ("1", "true", "si")
+        probar_v = args[4] if len(args) >= 5 else ""
+        ajustar_vibracion(izq_v, der_v, vinc_v, act_v, probar_v)
+        sys.exit(0)
+
     elif comando == "rgb_tick":
         if soporta_rgb():
             est = cargar_estado_sistema()

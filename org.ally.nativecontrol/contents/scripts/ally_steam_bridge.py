@@ -98,6 +98,10 @@ JS_INJECT = """
     let estado = {
         modelo: "Ally X Native Control",
         soporta_rgb: true,
+        soporta_vib: true,
+        vib_activa: true,
+        vib_izq: 100,
+        vib_der: 100,
         sync_modos: true,
         perfil: 2,
         tdp_manual: false,
@@ -190,7 +194,9 @@ JS_INJECT = """
                 #ally-center-qam-section #ally-row-smt,
                 #ally-center-qam-section #ally-row-gpu-manual,
                 #ally-center-qam-section #ally-row-vincular,
-                #ally-center-qam-section #ally-row-rgb-activo {
+                #ally-center-qam-section #ally-row-rgb-activo,
+                #ally-center-qam-section #ally-row-vib-activo {
+
                     padding: 4px 8px !important;
                     margin-left: -8px !important;
                     margin-right: -8px !important;
@@ -572,11 +578,27 @@ JS_INJECT = """
                         </div>
                     </div>
                 </div>
+                <div id="ally-vib-section" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #2a475e;">
+                    <div id="ally-row-vib-activo" style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 10px; cursor: pointer; padding: 2px 0;">
+                        <span style="font-weight: 600;">${t("vibration")}</span>
+                        <span id="ally-vib-activo-badge" style="background: #66c0f4; color: #0e141b; border-radius: 4px; padding: 4px 10px; font-weight: 700; font-size: 11px;">ON</span>
+                    </div>
+                    <div id="ally-vib-slider-wrap" style="transition: opacity 0.15s;">
+                        <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
+                            <span>${t("vibration")}</span>
+                            <strong id="ally-vib-val" style="color: #66c0f4;">100%</strong>
+                        </div>
+                        <input id="ally-vib-slider" type="range" min="10" max="100" step="5" value="100" style="width: 100%; margin: 4px 0;">
+                        <div id="ally-vib-ticks" style="display: flex; justify-content: space-between; padding: 0 8px; margin-top: 2px;">
+                            ${Array.from({length: 19}, (_, i) => '<span class="ally-vib-tick" data-idx="' + i + '" style="width: 1px; height: 5px; background: #4f6478;"></span>').join("")}
+                        </div>
+                    </div>
+                </div>
             </div>
         `;
 
         const activarPestana = (tab) => {
-            if (tab === "rgb" && estado.soporta_rgb === false) tab = "tdp";
+            if (tab === "rgb" && estado.soporta_rgb === false && estado.soporta_vib === false) tab = "tdp";
             tabActiva = tab;
             box.querySelectorAll(".ally-subtab").forEach(b => {
                 const activo = b.dataset.tab === tabActiva;
@@ -586,7 +608,7 @@ JS_INJECT = """
             });
             box.querySelector("#ally-pane-tdp").style.display = tabActiva === "tdp" ? "block" : "none";
             box.querySelector("#ally-pane-fan").style.display = tabActiva === "fan" ? "block" : "none";
-            box.querySelector("#ally-pane-rgb").style.display = (tabActiva === "rgb" && estado.soporta_rgb !== false) ? "block" : "none";
+            box.querySelector("#ally-pane-rgb").style.display = (tabActiva === "rgb" && (estado.soporta_rgb !== false || estado.soporta_vib !== false)) ? "block" : "none";
         };
         box.__activarPestana = activarPestana;
 
@@ -1089,7 +1111,7 @@ JS_INJECT = """
         box.addEventListener("pointerdown", (ev) => {
             __allyNavActivo = true;
             box.classList.add("ally-gp-active");
-            const selAll = "#ally-btn-sync-modos, #ally-perfil-badge, #ally-row-fan-modo, .ally-perfil-opt, .ally-fan-modo-opt, #ally-row-manual, #ally-row-tdp-boost, #ally-row-boost, #ally-row-bat80, #ally-row-vincular, #ally-row-rgb-activo, #ally-row-smt, #ally-row-gpu-manual, #ally-row-curva-vista, .ally-curva-vista-opt, .ally-rgb-swatch, button, input[type='range'], [data-subcard='1']";
+            const selAll = "#ally-btn-sync-modos, #ally-perfil-badge, #ally-row-fan-modo, .ally-perfil-opt, .ally-fan-modo-opt, #ally-row-manual, #ally-row-tdp-boost, #ally-row-boost, #ally-row-bat80, #ally-row-vincular, #ally-row-rgb-activo, #ally-row-vib-activo, #ally-row-smt, #ally-row-gpu-manual, #ally-row-curva-vista, .ally-curva-vista-opt, .ally-rgb-swatch, button, input[type='range'], [data-subcard='1']";
             const el = ev.target.closest(selAll);
             const sub = ev.target.closest("[data-subcard='1']");
             if (el && el !== sub && __allyEsEditable(el)) {
@@ -1101,6 +1123,40 @@ JS_INJECT = """
             }
         });
 
+        const aplicarVibracion = (probar) => {
+            window.__allyUltimaEdicion = Date.now();
+            actualizarUI();
+            enviarComando({
+                cmd: "vibracion",
+                val: estado.vib_izq || 100,
+                activa: estado.vib_activa !== false ? 1 : 0,
+                probar: probar || ""
+            });
+        };
+
+        const vibRow = box.querySelector("#ally-row-vib-activo");
+        if (vibRow) {
+            vibRow.onclick = () => {
+                const nueva = estado.vib_activa === false;
+                estado.vib_activa = nueva;
+                aplicarVibracion(nueva ? "ambos" : "");
+            };
+        }
+
+        const vibSlider = box.querySelector("#ally-vib-slider");
+        if (vibSlider) {
+            vibSlider.oninput = () => {
+                window.__allyUltimaEdicion = Date.now();
+                const v = Math.max(10, Math.min(100, parseInt(vibSlider.value, 10) || 100));
+                estado.vib_izq = v;
+                estado.vib_der = v;
+                actualizarUI();
+            };
+            vibSlider.onchange = () => {
+                aplicarVibracion("ambos");
+            };
+        }
+
         return box;
     }
 
@@ -1110,11 +1166,45 @@ JS_INJECT = """
 
         // Ocultar pestaña y panel RGB en modelos sin iluminación RGB (ej. ROG Xbox Ally)
         const tieneRgb = estado.soporta_rgb !== false;
+        const tieneVib = estado.soporta_vib !== false;
+        const tienePerif = tieneRgb || tieneVib;
         const tabRgbBtn = sec.querySelector("#ally-tab-rgb");
-        if (tabRgbBtn) tabRgbBtn.style.display = tieneRgb ? "flex" : "none";
-        if (!tieneRgb && tabActiva === "rgb" && sec.__activarPestana) {
+        if (tabRgbBtn) tabRgbBtn.style.display = tienePerif ? "flex" : "none";
+        const rgbControls = sec.querySelector("#ally-rgb-controls");
+        if (rgbControls) rgbControls.style.display = tieneRgb ? "block" : "none";
+        if (!tienePerif && tabActiva === "rgb" && sec.__activarPestana) {
             sec.__activarPestana("tdp");
         }
+
+        const vibSec = sec.querySelector("#ally-vib-section");
+        if (vibSec) {
+            vibSec.style.display = tieneVib ? "block" : "none";
+            const vAct = estado.vib_activa !== false;
+            const vPct = Math.max(10, Math.min(100, parseInt(estado.vib_izq, 10) || 100));
+            const vBadge = sec.querySelector("#ally-vib-activo-badge");
+            const vVal = sec.querySelector("#ally-vib-val");
+            const vWrap = sec.querySelector("#ally-vib-slider-wrap");
+            const vSl = sec.querySelector("#ally-vib-slider");
+            if (vBadge) {
+                vBadge.textContent = vAct ? "ON" : "OFF";
+                vBadge.style.background = vAct ? "#66c0f4" : "#2a475e";
+                vBadge.style.color = vAct ? "#0e141b" : "#8b929a";
+            }
+            if (vVal) vVal.textContent = `${vPct}%`;
+            if (vWrap) {
+                vWrap.style.opacity = vAct ? "1" : "0.45";
+                vWrap.style.pointerEvents = vAct ? "auto" : "none";
+            }
+            if (vSl) {
+                if (document.activeElement !== vSl) vSl.value = vPct;
+                const pctV = ((vPct - 10) / 90) * 100;
+                vSl.style.background = `linear-gradient(to right, #66c0f4 ${pctV}%, #2a475e ${pctV}%)`;
+            }
+            sec.querySelectorAll(".ally-vib-tick").forEach((tk, idx) => {
+                tk.style.background = (vAct && (10 + idx * 5) <= vPct) ? "#66c0f4" : "#4f6478";
+            });
+        }
+
 
         sec.querySelector("#ally-tel-modelo").textContent = `⚡ ${estado.modelo || "Ally X Native Control"}`;
         const btnSync = sec.querySelector("#ally-btn-sync-modos");
@@ -1477,7 +1567,7 @@ JS_INJECT = """
         if (mF && __allyEsEditable(mF)) return Array.from(mF.querySelectorAll(".ally-fan-modo-opt")).filter(__allyEsEditable);
         const mV = document.getElementById("ally-curva-vista-menu");
         if (mV && __allyEsEditable(mV)) return Array.from(mV.querySelectorAll(".ally-curva-vista-opt")).filter(__allyEsEditable);
-        const sel = "[data-subcard='1'], #ally-perfil-badge, #ally-row-fan-modo, #ally-row-manual, #ally-row-tdp-boost, #ally-row-boost, #ally-row-bat80, #ally-row-vincular, #ally-row-rgb-activo, #ally-row-smt, #ally-row-gpu-manual, .ally-rgb-swatch, button, input[type='range']";
+        const sel = "[data-subcard='1'], #ally-perfil-badge, #ally-row-fan-modo, #ally-row-manual, #ally-row-tdp-boost, #ally-row-boost, #ally-row-bat80, #ally-row-vincular, #ally-row-rgb-activo, #ally-row-vib-activo, #ally-row-smt, #ally-row-gpu-manual, .ally-rgb-swatch, button, input[type='range']";
         if (subcard && __allyEsEditable(subcard)) {
             return Array.from(subcard.querySelectorAll("button, input[type='range'], #ally-row-curva-vista")).filter(__allyEsEditable);
         }
@@ -1797,6 +1887,7 @@ JS_INJECT = """
                 estado.gpu_rpm = nuevo.gpu_rpm;
                 estado.ac_conectado = nuevo.ac_conectado;
                 if (nuevo.soporta_rgb !== undefined) estado.soporta_rgb = nuevo.soporta_rgb;
+                if (nuevo.soporta_vib !== undefined) estado.soporta_vib = nuevo.soporta_vib;
                 if (nuevo.modelo) estado.modelo = nuevo.modelo;
             } else {
                 Object.assign(estado, nuevo);
@@ -1920,6 +2011,14 @@ async def manejar_target(ws_url):
                         br = str(int(payload.get("brillo", 80)))
                         vel = str(int(payload.get("vel", 2)))
                         await ejecutar_ally_async(["rgb", modo, r, g, b, br, "1", vel])
+                    elif cmd == "vibracion":
+                        val_v = str(max(10, min(100, int(payload.get("val", 100)))))
+                        act_v = "1" if int(payload.get("activa", 1)) else "0"
+                        prob_v = str(payload.get("probar", ""))
+                        cmd_args = ["vibracion", val_v, val_v, "1", act_v]
+                        if prob_v in ("ambos", "izq", "der"):
+                            cmd_args.append(prob_v)
+                        await ejecutar_ally_async(cmd_args)
                     elif cmd == "sync_modos":
                         await ejecutar_ally_async(["sync_modos", str(payload.get("val", "1"))], modo="game")
 

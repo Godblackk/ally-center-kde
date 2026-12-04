@@ -23,6 +23,14 @@ if [ -r /sys/devices/virtual/dmi/id/product_name ]; then
     esac
 fi
 
+soporta_vib="false"
+for f_vib in /sys/bus/hid/devices/*0B05*/vibration_intensity; do
+    if [ -r "$f_vib" ]; then
+        soporta_vib="true"
+        break
+    fi
+done
+
 # 2. Detectar cargador AC conectado
 ac_conectado="false"
 for f in /sys/class/power_supply/*; do
@@ -191,7 +199,7 @@ if [ -d /sys/class/power_supply/BAT0 ]; then
 fi
 
 # Salida JSON completa (hardware en vivo + configuración guardada)
-printf '{"modelo": "%s", "soporta_rgb": %s, "cpu_rpm": %d, "gpu_rpm": %d, "temp": %d, "watts": "%s", "ac_conectado": %s, "bat_pct": %d, "bat_watts": "%s", "bat_tiempo": "%s", "gpu_min_mhz": %d, "gpu_max_mhz": %d%s%s%s%s%s%s}\n' \
-    "$modelo" "$soporta_rgb" "$cpu_rpm" "$gpu_rpm" "$temp" "$watts" "$ac_conectado" "$bat_pct" "$bat_watts" "$bat_tiempo" "$gpu_min_mhz" "$gpu_max_mhz" \
+printf '{"modelo": "%s", "soporta_rgb": %s, "soporta_vib": %s, "cpu_rpm": %d, "gpu_rpm": %d, "temp": %d, "watts": "%s", "ac_conectado": %s, "bat_pct": %d, "bat_watts": "%s", "bat_tiempo": "%s", "gpu_min_mhz": %d, "gpu_max_mhz": %d%s%s%s%s%s%s}\n' \
+    "$modelo" "$soporta_rgb" "$soporta_vib" "$cpu_rpm" "$gpu_rpm" "$temp" "$watts" "$ac_conectado" "$bat_pct" "$bat_watts" "$bat_tiempo" "$gpu_min_mhz" "$gpu_max_mhz" \
     "$extra_json" "$perfil_json" "$tdp_json" "$boost_json" "$bat_json" "$smt_json"
 

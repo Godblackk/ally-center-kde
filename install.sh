@@ -253,12 +253,16 @@ systemctl --user restart plasma-plasmashell 2>/dev/null || true
 
 echo "100" ; echo "# $(msg '¡Instalación completada!' 'Installation complete!')"
 sleep 1
-) | zenity --progress \
-  --title="Ally Native Control" \
-  --text="$(msg 'Iniciando instalación...' 'Starting installation...')" \
-  --percentage=0 \
-  --auto-close \
-  --width=420
+) | if command -v zenity >/dev/null 2>&1; then
+    zenity --progress \
+      --title="Ally Native Control" \
+      --text="$(msg 'Iniciando instalación...' 'Starting installation...')" \
+      --percentage=0 \
+      --auto-close \
+      --width=420 || true
+else
+    cat
+fi
 
 # ==============================================================================
 # VERIFICACIÓN DE SEGURIDAD
