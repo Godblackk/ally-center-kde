@@ -161,7 +161,8 @@
 * **🎮 Native Game Mode Integration (Steam CEF):**
   * Seamlessly integrated into the Quick Access Menu (QAM) inside Steam Big Picture / Game Mode.
   * Full controller navigation using either the built-in handheld controls or external gamepads.
-  * **🔊 Native UI Sound Effects (Steam Deck UI):** Instantly plays official Steam Big Picture audio cues when navigating, switching tabs, moving sliders, or hitting boundaries, featuring a quick header mute toggle and automatic audio backend detection.
+* **🔊 Native UI Sound Effects (Steam Deck UI):
+  * Instantly plays official Steam Big Picture audio cues when navigating, switching tabs, moving sliders, or hitting boundaries, featuring a quick header mute toggle and automatic audio backend detection.
 * **❄️ Custom Fan Curves:**
   * Interactive 8-point temperature/speed curve graph (`pwm1_auto_point*`) with live thermal indicator, touch and gamepad editing, switchable slider view, and presets (Silent, Balanced, Turbo) in both Desktop and Game Mode.
 * **🌈 RGB Lighting & Haptic Vibration:**
