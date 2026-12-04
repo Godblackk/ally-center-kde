@@ -169,6 +169,10 @@
   * Telemetría directa: temperatura de CPU/GPU, RPM de ambos ventiladores, consumo energético del paquete APU, porcentaje y estado de batería.
 * **🌐 Soporte Multi-idioma Automático:**
   * Detecta automáticamente el idioma del sistema y adapta la interfaz de escritorio y Modo Juego en **Español, Inglés, Portugués, Francés, Alemán, Japonés y Chino Simplificado** *(con **Inglés** por defecto para cualquier otro idioma)*.
+* **🔒 Demonio Persistente sin `sudo` y Protección Inteligente:**
+  * **Respuesta Instantánea (`Unix Domain Socket`):** Comunicación directa en memoria (`< 1 ms`) mediante grupo dedicado `allycontrol`, sin abrir procesos `sudo` en cada ajuste.
+  * **Persistencia ante Cargador AC y Perfiles del Sistema:** Detecta automáticamente cuando conectas o desconectas el cargador (o cuando el sistema cambia el perfil ACPI) y restaura al instante tanto tu **límite de TDP** como **tu curva/velocidad de ventiladores**.
+
 
 
 ---
@@ -199,7 +203,8 @@
 2. Muévelo al **Escritorio** (o déjalo en **Descargas**) y haz **doble clic** sobre él. Selecciona **Continuar / Ejecutar** cuando KDE Plasma lo solicite.
 3. Se abrirá una ventana de **terminal** pidiendo tu **contraseña de usuario** (`sudo`) para autorizar los permisos del sistema; escríbela y presiona **Enter** *(no verás caracteres mientras la escribes)*.
    *(Tras validarla, aparecerá un diálogo gráfico de progreso mientras el instalador descarga los archivos, configura el hardware y habilita la integración con Modo Juego).*
-4. **Añadir al escritorio (Modo Escritorio):** Haz clic derecho sobre tu panel o escritorio de KDE Plasma → **Añadir o gestionar widgets** → busca **Ally Native Control** y añádelo.
+4. **Añadir al escritorio (Modo Escritorio):** Haz clic derecho sobre tu panel o escritorio de KDE Plasma → **Añadir o gestionar widgets** → busca **Ally Native Control** y añádelo *(si es tu primera instalación, cierra sesión o reinicia una vez para activar los permisos del grupo `allycontrol`)*.
+
 
 <details>
 <summary>💻 <b>Instalación Manual mediante Terminal (Opcional)</b></summary>
@@ -232,13 +237,6 @@
   ```
 
 </details>
-
----
-
-## 📚 Documentación Técnica
-
-¿Quieres saber cómo funciona internamente el aislamiento de privilegios `sudoers`, el puente WebSocket con Steam o las rutas `sysfs` del kernel?  
-👉 Consulta la **[Guía de Arquitectura Técnica (ARQUITECTURA.md)](ARQUITECTURA.md)**.
 
 ---
 

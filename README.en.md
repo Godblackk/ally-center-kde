@@ -169,6 +169,10 @@
   * Live telemetry: CPU/GPU temperatures, RPM for both fans, APU package power draw, battery percentage, and charging status.
 * **🌐 Automatic Multi-Language Support:**
   * Automatically detects your system language and adapts both the Desktop and Game Mode interfaces into **Spanish, English, Portuguese, French, German, Japanese, and Simplified Chinese** *(defaulting to **English** for any other language)*.
+* **🔒 `sudo`-less Background Daemon & Smart Protection:**
+  * **Instant Response (`Unix Domain Socket`):** Direct in-memory IPC (`< 1 ms`) via a dedicated `allycontrol` group without spawning `sudo` processes on every slider change.
+  * **AC Charger & System Profile Persistence:** Automatically detects AC plug/unplug events or external ACPI profile overrides and immediately restores both your **TDP limit** and **custom fan curve/speed**.
+
 
 ---
 
@@ -198,7 +202,8 @@
 2. Move it to your **Desktop** (or leave it in **Downloads**) and **double-click** it. Select **Continue / Execute** when prompted by KDE Plasma.
 3. A **terminal** window will open asking for your **user password** (`sudo`) to authorize system permissions—type it and press **Enter** *(characters won't be visible while typing)*.
    *(Once authenticated, a graphical progress dialog will appear while the installer downloads the files, configures hardware permissions, and enables Game Mode integration).*
-4. **Add to Desktop (Desktop Mode):** Right-click your KDE Plasma panel or desktop → **Add or Manage Widgets** → search for **Ally Native Control** and add it.
+4. **Add to Desktop (Desktop Mode):** Right-click your KDE Plasma panel or desktop → **Add or Manage Widgets** → search for **Ally Native Control** and add it *(on first install, log out or reboot once to activate the `allycontrol` group permissions)*.
+
 
 <details>
 <summary>💻 <b>Manual Installation via Terminal (Optional)</b></summary>

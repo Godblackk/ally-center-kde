@@ -139,7 +139,7 @@ gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || tr
 # 3. Asegurar permisos de ejecución en los scripts del plasmoide
 chmod +x "$PLASMOID_DIR/contents/scripts/"* 2>/dev/null || true
 
-echo "55" ; echo "# $(msg 'Configurando backend y permisos de hardware...' 'Configuring backend and hardware permissions...')"
+echo "55" ; echo "# $(msg 'Configurando demonio sin sudo (grupo allycontrol y Unix Socket)...' 'Configuring sudo-less daemon (allycontrol group & Unix Socket)...')"
 # 4. Blindar el backend privilegiado en /etc/ally-native-control
 sudo mkdir -p "$ALLY_SECURE_DIR"
 sudo chown root:root "$ALLY_SECURE_DIR"
@@ -160,7 +160,7 @@ sudo groupadd -f allycontrol
 sudo usermod -aG allycontrol "$USUARIO"
 sudo rm -f /etc/sudoers.d/ally-native-control
 
-echo "70" ; echo "# $(msg 'Activando servicios de sistema y suspensión...' 'Enabling system and sleep services...')"
+echo "70" ; echo "# $(msg 'Iniciando demonio de hardware y protección de perfil/ventiladores...' 'Starting hardware daemon and profile/fan protection...')"
 # 5. Servicio de persistencia al arrancar el sistema
 printf "[Unit]
 Description=Ally Native Control Hardware Daemon
@@ -286,6 +286,6 @@ if ! id -nG "$USUARIO" | grep -qw "allycontrol"; then
         "\n\nNote: Log out or restart your device once to activate the 'allycontrol' group permissions.")
 fi
 
-DONE_MSG="$(msg '¡Listo! Haz clic derecho en tu barra de tareas -> Añadir o gestionar widgets -> Ally Native Control.' 'Done! Right-click your taskbar -> Add or Manage Widgets -> Ally Native Control.')${NOTA_GRUPO}"
+DONE_MSG="$(msg '¡Instalación completada! Demonio activo con protección de TDP/ventiladores y respuesta instantánea.\n\nHaz clic derecho en tu barra de tareas -> Añadir o gestionar widgets -> Ally Native Control.' 'Installation complete! Daemon active with TDP/fan protection and instant response.\n\nRight-click your taskbar -> Add or Manage Widgets -> Ally Native Control.')${NOTA_GRUPO}"
 echo -e "$DONE_MSG"
 zenity --info --title="Ally Native Control" --text="$DONE_MSG" --width=400 2>/dev/null || true
