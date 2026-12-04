@@ -57,14 +57,15 @@ Localiza dinámicamente el nodo `hwmon` cuyo atributo `name` corresponde a `asus
   * `manual`: Escribe una curva plana de 8 puntos (`[pct] * 8`) con `pwmX_enable = 1`. Soporta porcentajes vinculados (`vincular_fans: true`) o independientes (`cpu_pct` y `gpu_pct`), activando ambos canales al finalizar para permitir el control o detención individual según el EC.
   * `curva`: Escribe 8 pares `(temperatura °C, velocidad %)` en `pwmX_auto_point1_temp`..`8` y `pwmX_auto_point1_pwm`..`8`, escribiendo `pwmX_enable = 1` al finalizar.
 
-### 2.4. Iluminación RGB Directa por HID (`/dev/hidraw*`)
-En modelos compatibles (`soporta_rgb = True`), `ally_native_control.py` localiza el dispositivo HID de los joysticks inspeccionando `UEVENT` en `/sys/class/hidraw/hidraw*/device/uevent`:
-* **IDs soportados:** `00000B05:00001B4C` (**ROG Ally X**) y `00000B05:00001ABE` (**ROG Ally**).
-* **Protocolo y modos hardware:** Envía tramas binarias de 64 bytes con cabecera ASUS Aura (`0x5A, 0xB3, ...`) seguidas de la trama de aplicación (`0x5A, 0xB5`), soportando calibración de color, brillo (`0–100 %`), velocidad (`1–3`) y los modos nativos del MCU: `fijo` (`0x00`), `respiracion` (`0x01`), `ciclo` (`0x02`) y `arcoiris` (`0x03`).
-* **Modos dinámicos por sensor:**
-  * `temp`: Mapea la temperatura en tiempo real de la APU (`≤ 48 °C` cian → `65 °C` amarillo → `85 °C` rojo, con histéresis de 2 °C) y conmuta a respiración rápida (`0x01`) en rojo puro como alerta crítica al alcanzar los **≥ 90 °C**.
-  * `bateria`: Mapea el porcentaje de carga de `BAT0` (`≤ 10 %` rojo crítico → `25 %` amarillo → `> 60 %` o cargando en verde).
-  * `hora`: Ajusta el tono de luz automáticamente según la franja horaria (mañana blanco puro, tarde cian, noche rojo anti-deslumbramiento).
+### 2.4. Iluminación RGB Directa por HID
+Controla los anillos LED de los joysticks escribiendo paquetes HID crudos (`0x5A`, `0xBA`...) directamente en `/dev/hidraw*` sobre el controlador ASUS (`0x0b05:0x1abe` / `0x1b4c`), omitiendo `sysfs` parciales para evitar conflictos con los colores ni rebotes en modos dinámicos (`temp`, `bateria`, `hora`).
+* **Resiliencia en arranque y suspensión:** Al iniciar, `iniciar_demonio()` limpia la caché de ticks RGB, espera activamente la enumeración de los nodos `/dev/hidraw*` del bus USB y programa un reintento retardado (`4 s`) para asegurar que los LEDs enciendan tras reinicios en frío o al despertar de suspensión.
+* **Detección de hardware:** Desactiva automáticamente los controles de iluminación en variantes sin LEDs como la **ROG Xbox Ally / Xbox Ally X**, manteniendo visible la sección de vibración si el kernel la soporta.
+
+### 2.5. Control de Vibración Háptica (`asus_rog_ally`)
+Detecta dinámicamente `/sys/bus/hid/devices/*0B05*/vibration_intensity`:
+* **Escalado hardware (`0–64`):** Convierte el porcentaje de la interfaz (`10%–100%`, o `0%` cuando está desactivado) a la escala nativa del MCU (`round(pct * 64 / 100)`), escribiendo `<izq> <der>` en `vibration_intensity` y confirmando el cambio con `1` en `apply_all`.
+* **Pulso háptico de prueba (`EV_FF`):** Al soltar el deslizador o reactivar la vibración, el demonio emite un pulso breve proporcional (`FF_RUMBLE`, `160–180 ms`) directamente sobre los dispositivos `/dev/input/event*` con soporte Force Feedback para sentir la potencia real en tiempo real.
 
 ---
 
@@ -87,19 +88,18 @@ Para evitar conflictos con el sistema de foco espacial de SteamUI (`GamepadUI`),
 
 ## 4. Persistencia, Telemetría y Servicios `systemd`
 
-### 4.1. Almacenamiento Centralizado y Modos Independientes (`/etc/ally-native-control.json`)
-Toda modificación realizada desde el plasmoid de KDE o desde el QAM de Steam actualiza de forma atómica `/etc/ally-native-control.json`, guardando:
-* Modo de sincronización **`sync_modos`** (`Sync ON` global o perfiles independientes en `perfiles_modo.desktop` y `perfiles_modo.game`).
-* Perfil ACPI activo, valores `spl`, `sppt`, `fppt` y estado de `boost` / `bateria_80`.
-* Modo de ventilador (`auto`, `manual`, `curva`), estado `vincular_fans`, porcentajes (`fan_pct`, `cpu_pct`, `gpu_pct`) y los 8 puntos de la curva térmica.
-* Modo RGB (`fijo`, `respiracion`, `ciclo`, `arcoiris` y modos por sensor `temp`, `bateria`, `hora`), color `[R, G, B]`, velocidad y nivel de brillo.
-* Control de CPU/GPU adicional: estado de `smt`, `gpu_manual` y frecuencia `gpu_max` (en MHz).
+### 4.1. Archivo de Estado Atómico (`/etc/ally-native-control.json`)
+Guarda todas las preferencias del usuario mediante escritura atómica (`tempfile` + `os.replace`) para evitar corrupción ante apagados repentinos:
+* Modo de perfil (`sync_modos` o separación independiente `desktop` / `game` mediante `CLAVES_PERFIL`).
+* Perfil energético, TDP manual (`tdp`, `tdp_manual`, `tdp_boost`), CPU Boost (`boost`), límite de carga de batería (`bateria_80`), estado SMT (`smt`) y reloj de GPU (`gpu_manual`, `gpu_max`).
+* Modo de ventilación (`auto`, `manual`, `curva`), vinculación de ventiladores (`vincular_fans`, `fan_pct`, `cpu_pct`, `gpu_pct`) y los 8 puntos de temperatura/velocidad (`curva`).
+* Configuración RGB (`rgb_modo`, `rgb`, `rgb_brillo`, `rgb_vel`, `rgb_activo`).
+* Configuración de vibración háptica (`vib_activa`, `vib_vincular`, `vib_izq`, `vib_der`).
 
-
-### 4.2. Servicios Activos y Telemetría Ligera
-* **`estado.sh` (POSIX Shell):** Lee directamente los nodos `hwmon`, `asus-armoury`, `power_supply` y `/etc/ally-native-control.json` para devolver la telemetría y el estado en JSON sin requerir privilegios elevados.
-* **`ally-native-control.service` (Sistema — `Type=simple` con `--daemon`):** Demonio residente que restaura la configuración al iniciar (`boot`) y tras suspensión (`post` en `/etc/systemd/system-sleep/ally-native-control`), mantiene activo el socket `/run/ally-native-control.sock` y ejecuta el vigilante unificado de TDP, ventiladores y RGB dinámico.
-* **`ally-steam-bridge.service` (Usuario):** Servicio de usuario dedicado exclusivamente a la integración con el QAM de Steam CEF y a notificar el cambio de modo (`desktop` / `game`) al demonio mediante el socket Unix.
+### 4.2. Servicios `systemd` y Hooks de Energía
+* **`ally-native-control.service`:** Servicio `systemd` a nivel de sistema ejecutado como `root`. Mantiene el socket Unix activo, supervisa transiciones de cargador AC y condiciones térmicas en segundo plano, y reaplica la última configuración al iniciar (`boot`).
+* **`/etc/systemd/system-sleep/ally-native-control`:** Hook de suspensión ubicado en `/etc/` (totalmente compatible con sistemas de archivos inmutables como SteamOS y Bazzite) que detiene el demonio antes de suspender (`pre`) y lo reinicia tras despertar (`post`) para restaurar límites de TDP, curvas de ventilación, LEDs RGB y ganancia de vibración.
+* **`ally-steam-bridge.service`:** Servicio `systemd --user` que conecta el QAM de Steam Big Picture con el socket del demonio sin requerir privilegios elevados.
 
 ---
 

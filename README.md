@@ -18,7 +18,7 @@
 
 ## 📖 Descripción
 
-**Ally Native Control** es un widget nativo escrito en QML y Python diseñado específicamente para sustituir herramientas pesadas o interfaces fragmentadas en Linux. Permite gestionar el rendimiento energético, curvas térmicas de ventilación, iluminación RGB y límites de carga de batería, tanto desde la bandeja del sistema en **Modo Escritorio** como directamente desde el menú rápido de **Modo Juego (Steam Big Picture / Gamepad UI)**, utilizando las interfaces oficiales del kernel Linux (`asus-armoury` / `asus-nb-wmi`).
+**Ally Native Control** es un widget nativo escrito en QML y Python diseñado específicamente para sustituir herramientas pesadas o interfaces fragmentadas en Linux. Permite gestionar el rendimiento energético, curvas térmicas de ventilación, iluminación RGB, intensidad de vibración háptica y límites de carga de batería, tanto desde la bandeja del sistema en **Modo Escritorio** como directamente desde el menú rápido de **Modo Juego (Steam Big Picture / Gamepad UI)**, utilizando las interfaces oficiales del kernel Linux (`asus-armoury` / `asus-nb-wmi` / `asus_rog_ally`).
 
 ---
 
@@ -162,8 +162,9 @@
   * Manejo completo de la interfaz con mandos, tanto los integrados de la consola como mandos externos.
 * **❄️ Curvas de Ventilación Personalizadas:**
   * Gráfica interactiva de 8 puntos de temperatura/velocidad (`pwm1_auto_point*`) con punto térmico en vivo, edición táctil o con mando, vista alternativa de deslizadores y preajustes (Silencioso, Equilibrado, Turbo), tanto en Escritorio como en Modo Juego.
-* **🌈 Control de GPU e Iluminación RGB:**
-  * Control directo de los LEDs de los joysticks (Estático, Respiración, Ciclo de color, Arcoíris y Apagado) con selector de color y brillo.
+* **🌈 Iluminación RGB y Vibración Háptica:**
+  * Control directo de los LEDs de los joysticks (Estático, Respiración, Ciclo de color, Arcoíris, Sensores de Temperatura/Batería/Hora y Apagado) con selector de color, brillo y velocidad.
+  * **Control de Intensidad de Vibración (`10%–100%` + ON/OFF):** Ajuste de ganancia hardware del controlador (`vibration_intensity` + `apply_all`) con pulso háptico instantáneo de prueba (`EV_FF` / `FF_RUMBLE`) al ajustar el deslizador y sincronización entre Escritorio y Modo Juego.
 * **🔋 Salud de Batería y Monitorización en Tiempo Real:**
   * Límite de carga al **80%** (Cuidado de batería) o **100%** (Carga completa).
   * Telemetría directa: temperatura de CPU/GPU, RPM de ambos ventiladores, consumo energético del paquete APU, porcentaje y estado de batería.
@@ -182,12 +183,15 @@
 * **Hardware:** ASUS ROG Ally (RC71L), ROG Ally X (RC72LA) o ROG Xbox Ally / Ally X (2025).
 * **Entorno de Escritorio:** KDE Plasma 6.0 o superior.
 * **Kernel Linux:** Versión `6.10+` recomendada (con soporte para `asus-armoury` o `asus-nb-wmi`).
-* **Dependencias del sistema:** `python3`, `python-websockets` *(instalada automáticamente por el script de instalación)*, `systemd` y `zenity`.
+* **Dependencias del sistema:** `python3`, `python-websockets` *(instalada automáticamente si falta en distros mutables)*, `systemd` y `zenity` *(opcional, con modo terminal automático)*.
+* **Sistemas compatibles:** Distribuciones tradicionales (CachyOS, Arch, EndeavourOS, Fedora) e inmutables (**SteamOS**, **Bazzite**), desplegando archivos exclusivamente en rutas escribibles (`/etc/` y `~/.local/share/`).
+
 
 ### Compatibilidad de Hardware y Sistemas
 
 * **ASUS ROG Ally (Z1 / Z1 Extreme - 2023) y Ally X (2024):** Compatibilidad completa con ajuste de TDP (**hasta 25W en batería / 30W en corriente**), control de ventiladores, iluminación RGB nativa y límite de carga al 80%.
-* **ASUS ROG Xbox Ally / Ally X (2025):** Soporte nativo para control de TDP, energía y ventiladores mediante `asus-armoury` y `hwmon`. *(Nota: la pestaña y funciones de iluminación **RGB se ocultan automáticamente** en este modelo).*
+* **ASUS ROG Xbox Ally / Ally X (2025):** Soporte nativo para control de TDP, energía, ventiladores y vibración mediante `asus-armoury` y `hwmon`. *(Nota: los controles de iluminación **RGB se ocultan automáticamente** en este modelo, conservando la sección de vibración cuando el kernel la expone).*
+
 
 ### ⚠️ Nota sobre Otros Gestores de Control
 

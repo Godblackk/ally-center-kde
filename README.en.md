@@ -18,7 +18,8 @@
 
 ## 📖 Description
 
-**Ally Native Control** is a native widget written in QML and Python, specifically designed to replace heavy tools or fragmented interfaces on Linux. It allows you to manage power profiles, custom fan curves, RGB lighting, and battery charge limits—both from the system tray in **Desktop Mode** and directly from the Quick Access Menu in **Game Mode (Steam Big Picture / Gamepad UI)**—using official Linux kernel interfaces (`asus-armoury` / `asus-nb-wmi`).
+**Ally Native Control** is a native widget written in QML and Python, specifically designed to replace heavy tools or fragmented interfaces on Linux. It allows you to manage power profiles, custom fan curves, RGB lighting, haptic vibration intensity, and battery charge limits—both from the system tray in **Desktop Mode** and directly from the Quick Access Menu in **Game Mode (Steam Big Picture / Gamepad UI)**—using official Linux kernel interfaces (`asus-armoury` / `asus-nb-wmi` / `asus_rog_ally`).
+
 
 ---
 
@@ -162,8 +163,9 @@
   * Full controller navigation using either the built-in handheld controls or external gamepads.
 * **❄️ Custom Fan Curves:**
   * Interactive 8-point temperature/speed curve graph (`pwm1_auto_point*`) with live thermal indicator, touch and gamepad editing, switchable slider view, and presets (Silent, Balanced, Turbo) in both Desktop and Game Mode.
-* **🌈 GPU & RGB Lighting Control:**
-  * Direct control over joystick LEDs (Static, Breathing, Color Cycle, Rainbow, and Off) with color picker and brightness adjustment.
+* **🌈 RGB Lighting & Haptic Vibration:**
+  * Direct control over joystick LEDs (Static, Breathing, Color Cycle, Rainbow, Temperature/Battery/Time sensors, and Off) with color picker, brightness, and speed adjustment.
+  * **Vibration Intensity Control (`10%–100%` + ON/OFF):** Hardware MCU gain adjustment (`vibration_intensity` + `apply_all`) with an instant haptic test pulse (`EV_FF` / `FF_RUMBLE`) when releasing the slider, fully synced between Desktop and Game Mode.
 * **🔋 Battery Health & Real-Time Monitoring:**
   * Charge limit set to **80%** (Battery Care) or **100%** (Full Charge).
   * Live telemetry: CPU/GPU temperatures, RPM for both fans, APU package power draw, battery percentage, and charging status.
@@ -181,12 +183,14 @@
 * **Hardware:** ASUS ROG Ally (RC71L), ROG Ally X (RC72LA), or ROG Xbox Ally / Ally X (2025).
 * **Desktop Environment:** KDE Plasma 6.0 or higher.
 * **Linux Kernel:** Version `6.10+` recommended (with `asus-armoury` or `asus-nb-wmi` support).
-* **System dependencies:** `python3`, `python-websockets` *(automatically installed by the installation script)*, `systemd`, and `zenity`.
+* **System dependencies:** `python3`, `python-websockets`, `systemd`, and `zenity` *(optional; automatically falls back to terminal output)*.
+* **Supported distributions:** Traditional (CachyOS, Arch, EndeavourOS, Fedora) and immutable systems (**SteamOS**, **Bazzite**), installing files strictly into writable paths (`/etc/` and `~/.local/share/`).
 
 ### Hardware & System Compatibility
 
 * **ASUS ROG Ally (Z1 / Z1 Extreme - 2023) and Ally X (2024):** Full support for TDP adjustment (**up to 25W on battery / 30W plugged in**), fan curve control, native RGB lighting, and 80% battery charge limit.
-* **ASUS ROG Xbox Ally / Ally X (2025):** Native support for TDP, power, and fan control via `asus-armoury` and `hwmon`. *(Note: the **RGB lighting tab and features are automatically hidden** on this model).*
+* **ASUS ROG Xbox Ally / Ally X (2025):** Native support for TDP, power, fan, and vibration control via `asus-armoury` and `hwmon`. *(Note: **RGB lighting controls are automatically hidden** on this model while keeping the vibration section visible when supported by the kernel).*
+
 
 ### ⚠️ Note on Other Control Managers
 
