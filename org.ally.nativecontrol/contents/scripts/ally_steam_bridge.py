@@ -6,6 +6,9 @@ import subprocess
 import time
 import urllib.request
 import websockets
+import shutil
+import subprocess
+import time as _time
 
 SCRIPT_ALLY = "/etc/ally-native-control/ally_native_control.py"
 SCRIPT_ESTADO = os.path.expanduser("~/.local/share/plasma/plasmoids/org.ally.nativecontrol/contents/scripts/estado.sh")
@@ -84,6 +87,62 @@ def cargar_bloque_i18n():
 LANG_UI, JS_STRINGS_I18N = cargar_bloque_i18n()
 
 
+def _inicializar_sfx():
+    rutas_base = [
+        os.path.expanduser("~/.local/share/Steam/steamui/sounds"),
+        os.path.expanduser("~/.steam/steam/steamui/sounds"),
+        os.path.expanduser("~/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamui/sounds"),
+    ]
+    carpeta = next((r for r in rutas_base if os.path.isdir(r)), None)
+    reproductor = shutil.which("pw-play") or shutil.which("paplay")
+    if not carpeta or not reproductor:
+        return None, {}
+    mapa = {
+        "nav": "deck_ui_navigation.wav",
+        "limite": "deck_ui_bumper_end_02.wav",
+        "ok": "deck_ui_into_game_detail.wav",
+        "back": "deck_ui_out_of_game_detail.wav",
+        "tab": "deck_ui_tab_transition_01.wav",
+        "on": "deck_ui_switch_toggle_on.wav",
+        "off": "deck_ui_switch_toggle_off.wav",
+        "slider_up": "deck_ui_slider_up.wav",
+        "slider_down": "deck_ui_slider_down.wav",
+    }
+    res = {}
+    for k, fn in mapa.items():
+        ruta = os.path.join(carpeta, fn)
+        if os.path.isfile(ruta):
+            res[k] = ruta
+    return reproductor, res
+
+SFX_PLAYER, SFX_FILES = _inicializar_sfx()
+_SFX_LAST_TS = 0.0
+_SFX_PROC = None
+SFX_AVAILABLE = "true" if (SFX_PLAYER and SFX_FILES) else "false"
+
+
+def reproducir_sfx_steam(tipo):
+    global _SFX_LAST_TS, _SFX_PROC
+    ruta = SFX_FILES.get(tipo)
+    if not SFX_PLAYER or not ruta:
+        return
+    ahora = _time.monotonic()
+    if (ahora - _SFX_LAST_TS) < 0.04:
+        return
+    _SFX_LAST_TS = ahora
+    try:
+        if _SFX_PROC and _SFX_PROC.poll() is None:
+            _SFX_PROC.terminate()
+        _SFX_PROC = subprocess.Popen(
+            [SFX_PLAYER, ruta],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except Exception:
+        pass
+
+
+
 JS_INJECT = """
 (() => {
     document.getElementById("ally-center-qam-section")?.remove();
@@ -145,6 +204,24 @@ JS_INJECT = """
         if (typeof window.allyBridgeSend === "function") {
             window.allyBridgeSend(JSON.stringify(obj));
         }
+    }
+    const SFX_DISPONIBLE = __SFX_AVAILABLE__;
+    let sfxMute = localStorage.getItem("ally_sfx_mute") === "1";
+    const SVG_ALTAVOZ_ON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+    const SVG_ALTAVOZ_OFF = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
+    function actualizarIconoSfx() {
+        const b = document.getElementById("ally-btn-sfx-mute");
+        if (!b) return;
+        b.innerHTML = sfxMute ? SVG_ALTAVOZ_OFF : SVG_ALTAVOZ_ON;
+        b.style.color = sfxMute ? "#8b929a" : "#66c0f4";
+        b.style.borderColor = sfxMute ? "rgba(255,255,255,0.16)" : "#66c0f4";
+        b.style.background = sfxMute ? "rgba(27, 40, 56, 0.7)" : "rgba(102, 192, 244, 0.18)";
+    }
+
+    function reproducirSfx(tipo) {
+        if (!SFX_DISPONIBLE || sfxMute || !tipo) return;
+        enviarComando({ cmd: "sfx", tipo });
     }
 
     function tdpPorPerfil(perfil, ac) {
@@ -243,6 +320,20 @@ JS_INJECT = """
                     box-shadow: 0 0 12px rgba(231, 76, 60, 0.75) !important;
                     transform: scale(1.06);
                 }
+                #ally-center-qam-section #ally-rgb-sec-efectos .ally-subcard,
+                #ally-center-qam-section #ally-rgb-sec-sensores {
+                    width: 88% !important;
+                    margin-left: auto !important;
+                    margin-right: auto !important;
+                }
+                #ally-center-qam-section .ally-rgb-modo-btn {
+                    padding: 3px 4px !important;
+                    min-height: 0 !important;
+                    height: 22px !important;
+                    line-height: 1 !important;
+                    font-size: 10.5px !important;
+                    border-radius: 4px !important;
+                }
                 #ally-center-qam-section .ally-subcard {
                     background: transparent !important;
                     border: none !important;
@@ -294,11 +385,15 @@ JS_INJECT = """
                     width: 20px !important;
                     height: 20px !important;
                 }
+
             </style>
             <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px;">
-                <div style="display: flex; justify-content: flex-end; align-items: center; gap: 6px;">
-                    <button id="ally-btn-sync-modos" style="font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 5px; cursor: pointer; border: 1px solid #66c0f4; background: rgba(102, 192, 244, 0.18); color: #66c0f4;">🔗 ${t("sync_on")}</button>
-                    <span id="ally-tel-ac" style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 5px; background: rgba(88, 214, 141, 0.18); border: 1px solid #58d68d; color: #58d68d; letter-spacing: 0.4px;">🔌 AC · 80%</span>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                    <button id="ally-btn-sfx-mute" title="UI Sounds" style="display: ${SFX_DISPONIBLE ? "inline-flex" : "none"}; align-items: center; justify-content: center; width: 26px; height: 22px; border-radius: 5px; cursor: pointer; border: 1px solid #3d5a73; background: rgba(27, 40, 56, 0.9); color: #66c0f4; padding: 0;"></button>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <button id="ally-btn-sync-modos" style="font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 5px; cursor: pointer; border: 1px solid #66c0f4; background: rgba(102, 192, 244, 0.18); color: #66c0f4;">🔗 ${t("sync_on")}</button>
+                        <span id="ally-tel-ac" style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 5px; background: rgba(88, 214, 141, 0.18); border: 1px solid #58d68d; color: #58d68d; letter-spacing: 0.4px;">🔌 AC · 80%</span>
+                    </div>
                 </div>
                 <div style="background: #1b2838; border-radius: 6px; padding: 6px 10px; display: flex; align-items: center;">
                     <span id="ally-tel-modelo" style="font-weight: 700; font-size: 13px; color: #66c0f4;">⚡ ${estado.modelo}</span>
@@ -733,8 +828,9 @@ JS_INJECT = """
         const menuFanModo = box.querySelector("#ally-fan-modo-menu");
         rowFanModo.onclick = (e) => {
             e.stopPropagation();
-            menuFanModoAbierto = !menuFanModoAbierto;
-            menuFanModo.style.display = menuFanModoAbierto ? "block" : "none";
+            const abrir = menuFanModo.style.display !== "block";
+            menuFanModoAbierto = abrir;
+            menuFanModo.style.display = abrir ? "block" : "none";
         };
         box.querySelectorAll(".ally-fan-modo-opt").forEach(opt => {
             opt.onclick = (e) => {
@@ -842,8 +938,9 @@ JS_INJECT = """
         if (rowCurvaVista) {
             rowCurvaVista.onclick = (e) => {
                 e.stopPropagation();
-                menuCurvaVistaAbierto = !menuCurvaVistaAbierto;
-                menuCurvaVista.style.display = menuCurvaVistaAbierto ? "block" : "none";
+                const abrir = menuCurvaVista.style.display !== "block";
+                menuCurvaVistaAbierto = abrir;
+                menuCurvaVista.style.display = abrir ? "block" : "none";
             };
         }
         box.querySelectorAll(".ally-curva-vista-opt").forEach(opt => {
@@ -930,16 +1027,29 @@ JS_INJECT = """
             }
         }
         window.__allyDibujarGraficaCurva = dibujarGraficaCurva;
-                window.__allyMoverNodoGrafica = (deltaIdx, deltaPct) => {
+        window.__allyMoverNodoGrafica = (deltaIdx, deltaPct) => {
             if (deltaIdx !== 0) {
-                nodoSeleccionado = Math.max(0, Math.min(7, nodoSeleccionado + deltaIdx));
-                dibujarGraficaCurva();
+                const nuevoIdx = Math.max(0, Math.min(7, nodoSeleccionado + deltaIdx));
+                if (nuevoIdx !== nodoSeleccionado) {
+                    nodoSeleccionado = nuevoIdx;
+                    dibujarGraficaCurva();
+                    reproducirSfx("nav");
+                } else {
+                    reproducirSfx("limite");
+                }
             }
             if (deltaPct !== 0) {
                 const actual = estado.curva.at(nodoSeleccionado) || 0;
-                aplicarValorCurva(nodoSeleccionado, Math.max(0, Math.min(100, actual + deltaPct)));
+                const nuevoPct = Math.max(0, Math.min(100, actual + deltaPct));
+                if (nuevoPct !== actual) {
+                    aplicarValorCurva(nodoSeleccionado, nuevoPct);
+                    reproducirSfx(deltaPct > 0 ? "slider_up" : "slider_down");
+                } else {
+                    reproducirSfx("limite");
+                }
             }
         };
+
 
         aplicarVistaCurva(vistaGraficaCurva);
 
@@ -1107,6 +1217,18 @@ JS_INJECT = """
             actualizarUI();
             enviarComando({ cmd: "sync_modos", val: estado.sync_modos ? "1" : "0" });
         };
+
+        const btnSfx = box.querySelector("#ally-btn-sfx-mute");
+        if (btnSfx) {
+            btnSfx.onclick = () => {
+                sfxMute = !sfxMute;
+                localStorage.setItem("ally_sfx_mute", sfxMute ? "1" : "0");
+                actualizarIconoSfx();
+                if (!sfxMute) enviarComando({ cmd: "sfx", tipo: "on" });
+            };
+        }
+        setTimeout(actualizarIconoSfx, 0);
+
 
         box.addEventListener("pointerdown", (ev) => {
             __allyNavActivo = true;
@@ -1571,7 +1693,10 @@ JS_INJECT = """
         if (subcard && __allyEsEditable(subcard)) {
             return Array.from(subcard.querySelectorAll("button, input[type='range'], #ally-row-curva-vista")).filter(__allyEsEditable);
         }
+
         const items = [];
+        const btnSfx = document.getElementById("ally-btn-sfx-mute");
+        if (btnSfx && __allyEsEditable(btnSfx)) items.push(btnSfx);
         const btnSync = document.getElementById("ally-btn-sync-modos");
         if (btnSync && __allyEsEditable(btnSync)) items.push(btnSync);
 
@@ -1600,13 +1725,16 @@ JS_INJECT = """
         try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
     }
 
+
     function __allyEnfocarPrimeroDePestana() {
         __allySubcardActiva = null;
         const items = __allyObtenerItemsNivel(null);
         const btnSync = document.getElementById("ally-btn-sync-modos");
-        const prim = items.find(el => el !== btnSync) || items.at(0);
+        const btnSfx = document.getElementById("ally-btn-sfx-mute");
+        const prim = items.find(el => el !== btnSync && el !== btnSfx) || items.at(0);
         if (prim) __allyEnfocarElemento(prim); else __allyLimpiarFoco();
     }
+
 
     function __allyObtenerScroller(el) {
         let p = el ? el.parentElement : null;
@@ -1645,6 +1773,7 @@ JS_INJECT = """
                 __allyNavActivo = true;
                 sec.classList.add("ally-gp-active");
                 __allyEnfocarPrimeroDePestana();
+                reproducirSfx("nav");
             } else {
                 window.__allyEstabaEnUltimoSteam = !!enUltimoAhora;
             }
@@ -1658,6 +1787,7 @@ JS_INJECT = """
                 if (i < 0) i = 0;
                 i = (accion === "RB") ? (i + 1) % tabs.length : (i + tabs.length - 1) % tabs.length;
                 tabs.at(i).click();
+                reproducirSfx("tab");
                 setTimeout(__allyEnfocarPrimeroDePestana, 30);
             }
             return;
@@ -1670,7 +1800,8 @@ JS_INJECT = """
         let idx = (__allyElFoco && items.includes(__allyElFoco)) ? items.indexOf(__allyElFoco) : -1;
         if (idx < 0) {
             const bs = document.getElementById("ally-btn-sync-modos");
-            const fb = items.find(e => e !== bs) || items.at(0);
+            const bsfx = document.getElementById("ally-btn-sfx-mute");
+            const fb = items.find(e => e !== bs && e !== bsfx) || items.at(0);
             idx = items.indexOf(fb);
             __allyEnfocarElemento(fb);
         }
@@ -1689,12 +1820,14 @@ JS_INJECT = """
                 const gBox = document.getElementById("ally-curva-grafica-box");
                 if (gBox) gBox.style.outline = "";
                 if (window.__allyDibujarGraficaCurva) window.__allyDibujarGraficaCurva();
+                reproducirSfx("back");
                 return;
             }
             if (__allySubcardActiva) {
                 const prev = __allySubcardActiva;
                 __allySubcardActiva = null;
                 __allyEnfocarElemento(prev);
+                reproducirSfx("back");
                 return;
             }
 
@@ -1705,6 +1838,7 @@ JS_INJECT = """
             const sc = __allyObtenerScroller(sec); if (sc) sc.scrollTo({ top: 0, behavior: "smooth" });
             const nativos = Array.from(document.querySelectorAll("[tabindex], button, input")).filter(el => !sec.contains(el) && __allyEsEditable(el));
             if (nativos.length) nativos.at(-1).focus();
+            reproducirSfx("back");
             return;
         }
 
@@ -1717,6 +1851,7 @@ JS_INJECT = """
                     window.__allyEditandoGrafica = true;
                     act.style.outline = "2px solid #66c0f4";
                     if (window.__allyDibujarGraficaCurva) window.__allyDibujarGraficaCurva();
+                    reproducirSfx("ok");
                     return;
                 }
                 __allySubcardActiva = act;
@@ -1732,10 +1867,12 @@ JS_INJECT = """
                     });
                     __allyEnfocarElemento(activo || h.at(0));
                 }
+                reproducirSfx("ok");
                 return;
             }
             if (act && act.tagName !== "INPUT") {
                 const subA = __allySubcardActiva;
+                reproducirSfx("ok");
                 act.click();
                 setTimeout(() => {
                     const mP = document.getElementById("ally-perfil-menu");
@@ -1775,22 +1912,42 @@ JS_INJECT = """
             if (act && act.tagName === "INPUT" && act.type === "range") {
                 const s = parseFloat(act.step) || 1, mn = parseFloat(act.min) || 0, mx = parseFloat(act.max) || 100, v = parseFloat(act.value) || 0;
                 const nv = accion === "RIGHT" ? Math.min(mx, v + s) : Math.max(mn, v - s);
-                if (nv !== v) { act.value = String(nv); act.dispatchEvent(new Event("input", { bubbles: true })); act.dispatchEvent(new Event("change", { bubbles: true })); }
+                if (nv !== v) {
+                    act.value = String(nv);
+                    act.dispatchEvent(new Event("input", { bubbles: true }));
+                    act.dispatchEvent(new Event("change", { bubbles: true }));
+                    reproducirSfx(accion === "RIGHT" ? "slider_up" : "slider_down");
+                } else {
+                    reproducirSfx("limite");
+                }
                 return;
             }
             const rA = act.getBoundingClientRect(), sig = idx + (accion === "RIGHT" ? 1 : -1);
-            if (sig >= 0 && sig < items.length && Math.abs(items.at(sig).getBoundingClientRect().top - rA.top) < 18) __allyEnfocarElemento(items.at(sig));
-            return;
+            if (sig >= 0 && sig < items.length && Math.abs(items.at(sig).getBoundingClientRect().top - rA.top) < 18) {
+                __allyEnfocarElemento(items.at(sig));
+                reproducirSfx("nav");
+            } else {
+                reproducirSfx("limite");
+            }
         }
 
         if (accion === "UP") {
             if (window.__allyEditandoGrafica && window.__allyMoverNodoGrafica) { window.__allyMoverNodoGrafica(0, 5); return; }
-            const rA = act.getBoundingClientRect(); for (let i = idx - 1; i >= 0; i--) { if (items.at(i).getBoundingClientRect().top < rA.top - 10) { __allyEnfocarElemento(items.at(i)); break; } } return;
+            const rA = act.getBoundingClientRect();
+            let movio = false;
+            for (let i = idx - 1; i >= 0; i--) { if (items.at(i).getBoundingClientRect().top < rA.top - 10) { __allyEnfocarElemento(items.at(i)); movio = true; break; } }
+            reproducirSfx(movio ? "nav" : "limite");
+            return;
         }
         if (accion === "DOWN") {
             if (window.__allyEditandoGrafica && window.__allyMoverNodoGrafica) { window.__allyMoverNodoGrafica(0, -5); return; }
-            const rA = act.getBoundingClientRect(); for (let i = idx + 1; i < items.length; i++) { if (items.at(i).getBoundingClientRect().top > rA.top + 10) { __allyEnfocarElemento(items.at(i)); break; } } return;
+            const rA = act.getBoundingClientRect();
+            let movio = false;
+            for (let i = idx + 1; i < items.length; i++) { if (items.at(i).getBoundingClientRect().top > rA.top + 10) { __allyEnfocarElemento(items.at(i)); movio = true; break; } }
+            reproducirSfx(movio ? "nav" : "limite");
+            return;
         }
+
     };
 
     if (!window.__allySteamLockInstalled) {
@@ -1953,7 +2110,7 @@ JS_INJECT = """
     });
     window.__allyObs.observe(document.documentElement, { childList: true, subtree: true });
     intentarMontarEnConfigRapida();
-})();""".replace("__JS_STRINGS_I18N__", JS_STRINGS_I18N).replace("__LANG_UI__", LANG_UI)
+})();""".replace("__JS_STRINGS_I18N__", JS_STRINGS_I18N).replace("__LANG_UI__", LANG_UI).replace("__SFX_AVAILABLE__", SFX_AVAILABLE)
 
 
 async def manejar_target(ws_url):
@@ -2021,6 +2178,9 @@ async def manejar_target(ws_url):
                         await ejecutar_ally_async(cmd_args)
                     elif cmd == "sync_modos":
                         await ejecutar_ally_async(["sync_modos", str(payload.get("val", "1"))], modo="game")
+                    elif cmd == "sfx":
+                        reproducir_sfx_steam(str(payload.get("tipo", "")))
+
 
     except Exception:
         pass
