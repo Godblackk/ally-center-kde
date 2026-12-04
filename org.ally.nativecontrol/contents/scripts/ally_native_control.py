@@ -778,7 +778,12 @@ def vigilar_hardware():
 
             if st.get("tdp_manual") and os.path.exists(ruta_spl):
                 w_cfg = int(st.get("tdp", 15))
-                w_esp = min(30 if ac_actual else 25, max(7, w_cfg))
+                ruta_max = "/sys/class/firmware-attributes/asus-armoury/attributes/ppt_pl1_spl/max_value"
+                try:
+                    max_hw = int(open(ruta_max).read().strip())
+                except Exception:
+                    max_hw = 30 if ac_actual else 25
+                w_esp = min(max_hw, max(7, w_cfg))
                 with open(ruta_spl, "r") as f:
                     if int(f.read().strip()) != w_esp:
                         necesita_restaurar = True
@@ -867,6 +872,16 @@ def iniciar_demonio():
     srv.settimeout(1.0)
     signal.signal(signal.SIGTERM, lambda s, f: globals().update(DEMONIO_ACTIVO=False))
     signal.signal(signal.SIGINT, lambda s, f: globals().update(DEMONIO_ACTIVO=False))
+    if os.path.exists(CACHE_TICK_FILE):
+        try:
+            os.remove(CACHE_TICK_FILE)
+        except Exception:
+            pass
+    if soporta_rgb():
+        for _ in range(12):
+            if any(n.startswith("hidraw") for n in os.listdir("/dev")):
+                break
+            time.sleep(0.5)
     with CMD_LOCK:
         old_a = sys.argv
         sys.argv = [old_a[0], "boot"]
@@ -876,8 +891,16 @@ def iniciar_demonio():
             pass
         finally:
             sys.argv = old_a
+    if soporta_rgb():
+        def _reaplicar_rgb_arranque():
+            time.sleep(4.0)
+            with CMD_LOCK:
+                restaurar_boot()
+        threading.Thread(target=_reaplicar_rgb_arranque, daemon=True).start()
     threading.Thread(target=vigilar_hardware, daemon=True).start()
+
     try:
+
         while DEMONIO_ACTIVO:
             try:
                 conn, _ = srv.accept()
