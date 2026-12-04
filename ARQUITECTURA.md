@@ -82,7 +82,7 @@ Para evitar conflictos con el sistema de foco espacial de SteamUI (`GamepadUI`),
 * **Interceptación selectiva de eventos:** Captura entradas de mando (`UP`, `DOWN`, `LEFT`, `RIGHT`, `A`, `B`, `LB`, `RB`) cuando la navegación dentro del bloque de Ally está activa, permitiendo salir con `B`, con los botones **Steam / QAM (`···`)** o al volver desde el primer elemento.
 * **Navegación por niveles y subtarjetas:** Permite desplazarse entre controles, ajustar sliders de forma continua manteniendo pulsada izquierda/derecha y cambiar de pestaña con `LB` / `RB`.
 * **Gráfica interactiva SVG de curva térmica:** Renderiza en tiempo real los 8 puntos de temperatura/velocidad con indicador térmico activo (`estado.temp`), permitiendo arrastrar nodos por pantalla táctil o editarlos punto por punto con el mando, alternando mediante selector nativo persistente (`localStorage`) con la vista de deslizadores.
-
+* **Sonidos nativos de interfaz (`deck_ui_*.wav`):** Detecta automáticamente los efectos de audio locales de Steam (`~/.local/share/Steam/steamui/sounds/` nativo o Flatpak) y los reproduce sin latencia mediante `pw-play`/`paplay` de forma asíncrona con control anti-solapamiento (`40 ms`) y botón rápido de silencio persistente (`ally_sfx_mute`) en la cabecera.
 
 ---
 

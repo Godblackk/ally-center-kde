@@ -83,7 +83,7 @@ To prevent conflicts with SteamUI's spatial focus system (`GamepadUI`), the inje
 * **Selective event interception:** Captures controller inputs (`UP`, `DOWN`, `LEFT`, `RIGHT`, `A`, `B`, `LB`, `RB`) whenever navigation inside the Ally section is active, allowing the user to exit with `B`, with the **Steam / QAM (`...`)** buttons, or by navigating back from the first item.
 * **Level and sub-card navigation:** Allows moving across controls, smoothly adjusting sliders by holding left/right, and switching tabs with `LB` / `RB`.
 * **Interactive SVG thermal fan curve graph:** Renders the 8 temperature/speed nodes with a live thermal dot (`estado.temp`), supporting direct touch dragging or per-node gamepad editing, switchable via a persistent native selector (`localStorage`) with the slider view.
-
+* **Native UI sound effects (`deck_ui_*.wav`):** Automatically detects local Steam audio assets (`~/.local/share/Steam/steamui/sounds/` native or Flatpak) and plays them asynchronously with zero latency via `pw-play`/`paplay`, featuring anti-overlap throttling (`40 ms`) and a persistent quick mute toggle (`ally_sfx_mute`) in the header.
 
 ---
 
