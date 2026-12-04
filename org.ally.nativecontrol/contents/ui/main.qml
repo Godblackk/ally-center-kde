@@ -237,7 +237,8 @@ PlasmoidItem {
             let rutaSh = scriptPath.toString().replace("file://", "")
             ejecutor.connectSource("/bin/sh \"" + rutaSh + "\"")
         } else {
-            ejecutor.connectSource(" /usr/bin/python3 /etc/ally-native-control/ally_native_control.py --modo desktop " + args)
+            pausarSync()
+            ejecutor.connectSource("/usr/bin/python3 /etc/ally-native-control/ally_native_control.py --modo desktop " + args)
         }
     }
 
@@ -273,7 +274,7 @@ PlasmoidItem {
 
     Timer {
         interval: 1000
-        running: root.expanded && root.visible
+        running: root.expanded && root.visible && !root.bloqueadoSync
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -576,6 +577,7 @@ PlasmoidItem {
                             }
                         }
                         onMoved: {
+                            pausarSync()
                             root.tdpWatts = Math.round(value)
                             if (root.tdpWatts < 25) root.tdpBoost = false
                         }
@@ -838,7 +840,7 @@ PlasmoidItem {
                             Layout.fillWidth: true
                             from: 0; to: 100; stepSize: 5
                             value: root.velAmbos
-                            onMoved: root.velAmbos = value
+                            onMoved: { pausarSync(); root.velAmbos = value }
                             onPressedChanged: if (!pressed) {
                                 guardarConfig()
                                 ejecutarComando("ambos " + root.velAmbos + " guardar")
@@ -859,7 +861,7 @@ PlasmoidItem {
                             Layout.fillWidth: true
                             from: 0; to: 100; stepSize: 5
                             value: root.velCpu
-                            onMoved: root.velCpu = value
+                            onMoved: { pausarSync(); root.velCpu = value }
                             onPressedChanged: if (!pressed) ejecutarComando("cpu_fan " + root.velCpu)
                         }
 
@@ -872,7 +874,7 @@ PlasmoidItem {
                             Layout.fillWidth: true
                             from: 0; to: 100; stepSize: 5
                             value: root.velGpu
-                            onMoved: root.velGpu = value
+                            onMoved:  { pausarSync(); root.velGpu = value }
                             onPressedChanged: if (!pressed) ejecutarComando("gpu_fan " + root.velGpu)
                         }
                     }
