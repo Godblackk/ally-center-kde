@@ -181,7 +181,7 @@
 * **Hardware:** ASUS ROG Ally (RC71L), ROG Ally X (RC72LA), or ROG Xbox Ally / Ally X (2025).
 * **Desktop Environment:** KDE Plasma 6.0 or higher.
 * **Linux Kernel:** Version `6.10+` recommended (with `asus-armoury` or `asus-nb-wmi` support).
-* **System Dependencies:** `python3`, `python-websockets` *(automatically installed by the setup script)*, and `zenity`.
+* **System dependencies:** `python3`, `python-websockets` *(automatically installed by the installation script)*, `systemd`, and `zenity`.
 
 ### Hardware & System Compatibility
 

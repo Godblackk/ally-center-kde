@@ -169,7 +169,7 @@
   * Telemetría directa: temperatura de CPU/GPU, RPM de ambos ventiladores, consumo energético del paquete APU, porcentaje y estado de batería.
 * **🌐 Soporte Multi-idioma Automático:**
   * Detecta automáticamente el idioma del sistema y adapta la interfaz de escritorio y Modo Juego en **Español, Inglés, Portugués, Francés, Alemán, Japonés y Chino Simplificado** *(con **Inglés** por defecto para cualquier otro idioma)*.
-* **🔒 Demonio Persistente sin `sudo` y Protección Inteligente:**
+* **🔒 Demon Persistente sin `sudo` y Protección Inteligente:**
   * **Respuesta Instantánea (`Unix Domain Socket`):** Comunicación directa en memoria (`< 1 ms`) mediante grupo dedicado `allycontrol`, sin abrir procesos `sudo` en cada ajuste.
   * **Persistencia ante Cargador AC y Perfiles del Sistema:** Detecta automáticamente cuando conectas o desconectas el cargador (o cuando el sistema cambia el perfil ACPI) y restaura al instante tanto tu **límite de TDP** como **tu curva/velocidad de ventiladores**.
 
@@ -182,7 +182,7 @@
 * **Hardware:** ASUS ROG Ally (RC71L), ROG Ally X (RC72LA) o ROG Xbox Ally / Ally X (2025).
 * **Entorno de Escritorio:** KDE Plasma 6.0 o superior.
 * **Kernel Linux:** Versión `6.10+` recomendada (con soporte para `asus-armoury` o `asus-nb-wmi`).
-* **Dependencias del sistema:** `python3`, `python-websockets` *(instalada automáticamente por el script de instalación)* y `zenity`.
+* **Dependencias del sistema:** `python3`, `python-websockets` *(instalada automáticamente por el script de instalación)*, `systemd` y `zenity`.
 
 ### Compatibilidad de Hardware y Sistemas
 
