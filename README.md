@@ -160,7 +160,7 @@
 * **🎮 Integración Nativa con Modo Juego (Steam CEF):**
   * Aparece integrado en el panel lateral de acceso rápido (QAM) dentro de Steam Big Picture / Modo Juego.
   * Manejo completo de la interfaz con mandos, tanto los integrados de la consola como mandos externos.
-  * **🔊 Sonidos Nativos de Interfaz (Steam Deck UI):** Reproduce de forma instantánea los efectos de sonido oficiales de Steam Big Picture al navegar, cambiar pestañas, ajustar deslizadores o alcanzar topes, con botón rápido de silencio en la cabecera y detección automática del sistema de audio.
+* **🔊 Sonidos Nativos de Interfaz (Steam Deck UI):** Reproduce de forma instantánea los efectos de sonido oficiales de Steam Big Picture al navegar, cambiar pestañas, ajustar deslizadores o alcanzar topes, con botón rápido de silencio en la cabecera y detección automática del sistema de audio.
 * **❄️ Curvas de Ventilación Personalizadas:**
   * Gráfica interactiva de 8 puntos de temperatura/velocidad (`pwm1_auto_point*`) con punto térmico en vivo, edición táctil o con mando, vista alternativa de deslizadores y preajustes (Silencioso, Equilibrado, Turbo), tanto en Escritorio como en Modo Juego.
 * **🌈 Iluminación RGB y Vibración Háptica:**
